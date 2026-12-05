@@ -1,14 +1,15 @@
 import './style.css';
 import { mount as ballong } from './games/ballong.js';
 import { mount as farg } from './games/farg.js';
-import { mountCandy, mountHaunted } from './games/horror.js';
+import { mount as horror } from './games/horror.js';
+import { mount as laskiga } from './games/laskiga.js';
 
 // Lägg till nya spel här: id används i URL:en (#ballong), label visas i menyn.
 const GAMES = [
   { id: 'ballong', label: '🎈 Ballong', mount: ballong },
   { id: 'farg', label: '🐰 Gissa färg', mount: farg },
-  { id: 'horror', label: '🍭 Horror candy house', mount: mountCandy },
-  { id: 'laskiga', label: '👻 Läskiga huset', mount: mountHaunted },
+  { id: 'horror', label: '🍭 Horror candy house', mount: horror },
+  { id: 'laskiga', label: '👻 Läskiga huset', mount: laskiga },
 ];
 
 const nav = document.getElementById('nav');

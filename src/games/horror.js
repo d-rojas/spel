@@ -1,6 +1,6 @@
 import { createWorld, step, shoot, nearestMonsterDistance, rayLength, isWall, START_AMMO, AMMO_PER_CANDY, SHOTS_TO_KILL } from '../game/horror.js';
 
-// Två teman på samma spelmotor: godishuset och det läskiga (spök)huset.
+// Horror candy house: sett uppifrån, monster jagar spelaren genom ett mörkt godishus.
 const THEMES = {
   candy: {
     title: '🏚️ Horror candy house',
@@ -8,23 +8,8 @@ const THEMES = {
     pickup: { icon: '🍬', name: 'godis' },
     overTitle: 'Du blev uppäten! 👻',
     eye: { glow: '#ff3030', iris: '#ffeb3b' },
-    monsterStyle: 'teeth',
     tints: [['#1b0f24', '#5b2a7a'], ['#0e1a14', '#1f6b4a'], ['#240f0f', '#7a2a2a']],
     floor: ['#3a2218', '#40271b'],
-    wall: 'candy',
-    pickupStyle: 'candy',
-  },
-  haunted: {
-    title: '👻 Läskiga huset',
-    intro: 'Spöken spökar i det gamla huset!',
-    pickup: { icon: '🔮', name: 'kristaller' },
-    overTitle: 'Spökena tog dig! 👻',
-    eye: { glow: '#5df2ff', iris: '#10202a' },
-    monsterStyle: 'ghost',
-    tints: [['#9fb4e8', '#eef2ff'], ['#9be0c4', '#ecfff7'], ['#d2a8ea', '#fbefff']],
-    floor: ['#2a1d14', '#33241a'],
-    wall: 'stone',
-    pickupStyle: 'orb',
   },
 };
 const CANDY_COLORS = ['#ff4d6d', '#ffd23f', '#4dd2ff', '#9b5de5', '#2eea8b'];
@@ -78,7 +63,7 @@ function createGame(theme) {
 
     // ---------- Ljud (WebAudio, startas först efter användarens första tryck) ----------
     let audio = null, muted = false, nextBeat = 0;
-    const bestKey = 'spel.horror.best.' + (theme === THEMES.haunted ? 'haunted' : 'candy');
+    const bestKey = 'spel.horror.best';
     const best = () => { try { return Number(localStorage.getItem(bestKey)) || 0; } catch { return 0; } };
 
     function initAudio() {
@@ -173,26 +158,13 @@ function createGame(theme) {
 
     // ---------- Rendering ----------
     function paintWall(c, x, y, px, py) {
-      if (theme.wall === 'candy') {
-        c.fillStyle = '#e0457b'; c.fillRect(px, py, ts, ts);
-        c.fillStyle = '#fff1f6'; // glasyr
-        c.beginPath(); c.roundRect(px + ts * 0.08, py + ts * 0.08, ts * 0.84, ts * 0.6, ts * 0.25); c.fill();
-        c.beginPath(); c.arc(px + ts * 0.3, py + ts * 0.72, ts * 0.12, 0, 7); c.arc(px + ts * 0.7, py + ts * 0.78, ts * 0.15, 0, 7); c.fill();
-        c.fillStyle = ['#ffd23f', '#4dd2ff', '#2eea8b'][(x * 7 + y * 13) % 3]; // strössel
-        c.fillRect(px + ts * 0.25, py + ts * 0.3, ts * 0.18, ts * 0.06);
-        c.fillRect(px + ts * 0.6, py + ts * 0.42, ts * 0.06, ts * 0.18);
-      } else { // gammal stenmur med mossa
-        c.fillStyle = '#4b4b5a'; c.fillRect(px, py, ts, ts);
-        c.strokeStyle = '#25252f'; c.lineWidth = Math.max(1, ts * 0.05);
-        const bh = ts / 3;
-        for (let r = 0; r < 3; r++) {
-          const off = (r + x + y) % 2 ? ts * 0.3 : 0;
-          c.strokeRect(px + off - ts * 0.3, py + r * bh, ts * 0.6, bh);
-          c.strokeRect(px + off + ts * 0.3, py + r * bh, ts * 0.6, bh);
-        }
-        if ((x * 5 + y * 11) % 4 === 0) { c.fillStyle = '#3f6b3f99'; c.beginPath(); c.arc(px + ts * 0.3, py + ts * 0.85, ts * 0.2, 0, 7); c.fill(); }
-        if ((x * 3 + y * 7) % 5 === 0) { c.strokeStyle = '#1a1a22'; c.beginPath(); c.moveTo(px + ts * 0.5, py + ts * 0.1); c.lineTo(px + ts * 0.4, py + ts * 0.5); c.lineTo(px + ts * 0.55, py + ts * 0.9); c.stroke(); }
-      }
+      c.fillStyle = '#e0457b'; c.fillRect(px, py, ts, ts);
+      c.fillStyle = '#fff1f6'; // glasyr
+      c.beginPath(); c.roundRect(px + ts * 0.08, py + ts * 0.08, ts * 0.84, ts * 0.6, ts * 0.25); c.fill();
+      c.beginPath(); c.arc(px + ts * 0.3, py + ts * 0.72, ts * 0.12, 0, 7); c.arc(px + ts * 0.7, py + ts * 0.78, ts * 0.15, 0, 7); c.fill();
+      c.fillStyle = ['#ffd23f', '#4dd2ff', '#2eea8b'][(x * 7 + y * 13) % 3]; // strössel
+      c.fillRect(px + ts * 0.25, py + ts * 0.3, ts * 0.18, ts * 0.06);
+      c.fillRect(px + ts * 0.6, py + ts * 0.42, ts * 0.06, ts * 0.18);
     }
 
     function buildLayer() {
@@ -236,19 +208,12 @@ function createGame(theme) {
     function drawPickup(c, t) {
       const cx = ox + (c.x + 0.5) * ts, cy = oy + (c.y + 0.5) * ts + Math.sin(t * 3 + c.x) * ts * 0.04;
       ctx.save(); ctx.translate(cx, cy);
-      if (theme.pickupStyle === 'orb') { // glödande kristallkula
-        const g = ctx.createRadialGradient(-ts * 0.05, -ts * 0.06, 0, 0, 0, ts * 0.26);
-        g.addColorStop(0, '#fff'); g.addColorStop(0.4, '#6fe3ff'); g.addColorStop(1, '#2a6bff');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, ts * 0.22, 0, 7); ctx.fill();
-        ctx.fillStyle = '#6fe3ff44'; ctx.beginPath(); ctx.arc(0, 0, ts * 0.34, 0, 7); ctx.fill();
-      } else {
-        ctx.rotate(Math.sin(t * 2 + c.y) * 0.2);
-        ctx.fillStyle = CANDY_COLORS[c.kind % CANDY_COLORS.length];
-        ctx.beginPath(); ctx.moveTo(-ts * 0.38, -ts * 0.18); ctx.lineTo(-ts * 0.18, 0); ctx.lineTo(-ts * 0.38, ts * 0.18); ctx.closePath();
-        ctx.moveTo(ts * 0.38, -ts * 0.18); ctx.lineTo(ts * 0.18, 0); ctx.lineTo(ts * 0.38, ts * 0.18); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(0, 0, ts * 0.22, ts * 0.17, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = '#fff6'; ctx.beginPath(); ctx.ellipse(-ts * 0.06, -ts * 0.06, ts * 0.08, ts * 0.05, 0, 0, 7); ctx.fill();
-      }
+      ctx.rotate(Math.sin(t * 2 + c.y) * 0.2);
+      ctx.fillStyle = CANDY_COLORS[c.kind % CANDY_COLORS.length];
+      ctx.beginPath(); ctx.moveTo(-ts * 0.38, -ts * 0.18); ctx.lineTo(-ts * 0.18, 0); ctx.lineTo(-ts * 0.38, ts * 0.18); ctx.closePath();
+      ctx.moveTo(ts * 0.38, -ts * 0.18); ctx.lineTo(ts * 0.18, 0); ctx.lineTo(ts * 0.38, ts * 0.18); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 0, ts * 0.22, ts * 0.17, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff6'; ctx.beginPath(); ctx.ellipse(-ts * 0.06, -ts * 0.06, ts * 0.08, ts * 0.05, 0, 0, 7); ctx.fill();
       ctx.restore();
     }
 
@@ -257,36 +222,22 @@ function createGame(theme) {
       const x = ox + m.x * ts, y = oy + m.y * ts;
       const r = ts * 0.44 * (1 + Math.sin(t * 7 + m.x * 3) * 0.05);
       const g = ctx.createRadialGradient(x, y - r * 0.3, r * 0.2, x, y, r);
-      if (theme.monsterStyle === 'ghost') {
-        g.addColorStop(0, light1); g.addColorStop(1, dark1);
-        ctx.fillStyle = g; ctx.globalAlpha = 0.92;
-        ctx.beginPath(); ctx.arc(x, y - r * 0.1, r, Math.PI, 0); // kupol
-        const waves = 5;
-        for (let i = waves; i >= 0; i--) { // vågig underkant
-          const px = x - r + (i / waves) * r * 2;
-          ctx.lineTo(px, y + r * 0.85 + Math.sin(t * 6 + i * 1.7) * r * 0.12);
-        }
-        ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
-        ctx.fillStyle = '#10202a'; // gapande mun
-        ctx.beginPath(); ctx.ellipse(x, y + r * 0.4, r * 0.2, r * 0.3, 0, 0, 7); ctx.fill();
-      } else {
-        g.addColorStop(0, light1); g.addColorStop(1, dark1);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        for (let i = 0; i <= 16; i++) { // taggig kropp
-          const a = (i / 16) * Math.PI * 2, rr = r * (i % 2 ? 1 : 0.86);
-          ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-        }
-        ctx.fill();
-        ctx.fillStyle = '#1a0008'; // gapande mun
-        ctx.beginPath(); ctx.ellipse(x, y + r * 0.35, r * 0.62, r * 0.3, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = '#fff'; // vassa tänder
-        const n = 6, w = (r * 1.24) / n;
-        for (let i = 0; i < n; i++) {
-          const tx = x - r * 0.62 + i * w;
-          ctx.beginPath(); ctx.moveTo(tx, y + r * 0.1); ctx.lineTo(tx + w, y + r * 0.1); ctx.lineTo(tx + w / 2, y + r * 0.34); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(tx, y + r * 0.6); ctx.lineTo(tx + w, y + r * 0.6); ctx.lineTo(tx + w / 2, y + r * 0.36); ctx.fill();
-        }
+      g.addColorStop(0, light1); g.addColorStop(1, dark1);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      for (let i = 0; i <= 16; i++) { // taggig kropp
+        const a = (i / 16) * Math.PI * 2, rr = r * (i % 2 ? 1 : 0.86);
+        ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      ctx.fill();
+      ctx.fillStyle = '#1a0008'; // gapande mun
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.35, r * 0.62, r * 0.3, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; // vassa tänder
+      const n = 6, w = (r * 1.24) / n;
+      for (let i = 0; i < n; i++) {
+        const tx = x - r * 0.62 + i * w;
+        ctx.beginPath(); ctx.moveTo(tx, y + r * 0.1); ctx.lineTo(tx + w, y + r * 0.1); ctx.lineTo(tx + w / 2, y + r * 0.34); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(tx, y + r * 0.6); ctx.lineTo(tx + w, y + r * 0.6); ctx.lineTo(tx + w / 2, y + r * 0.36); ctx.fill();
       }
       if (m.flash > 0) { // vit blixt när monstret träffas
         ctx.fillStyle = `rgba(255,255,255,${Math.min(1, m.flash / 0.15) * 0.8})`;
@@ -303,7 +254,7 @@ function createGame(theme) {
         g.addColorStop(0, glow); g.addColorStop(0.35, glow + '99'); g.addColorStop(1, glow + '00');
         ctx.fillStyle = g; ctx.fillRect(ex - ts * 0.3, y - ts * 0.3, ts * 0.6, ts * 0.6);
         ctx.fillStyle = iris; ctx.beginPath(); ctx.ellipse(ex, y, ts * 0.075, ts * 0.06, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = theme.monsterStyle === 'ghost' ? '#fff' : '#000';
+        ctx.fillStyle = '#000';
         ctx.fillRect(ex - ts * 0.012, y - ts * 0.06, ts * 0.024, ts * 0.12);
       }
     }
@@ -456,5 +407,4 @@ function createGame(theme) {
   };
 }
 
-export const mountCandy = createGame(THEMES.candy);
-export const mountHaunted = createGame(THEMES.haunted);
+export const mount = createGame(THEMES.candy);
