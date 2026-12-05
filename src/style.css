@@ -1,8 +1,24 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: #7ad7f0; touch-action: manipulation; overscroll-behavior: none; }
-#app { display: flex; flex-direction: column; height: 100%; }
-header { display: flex; justify-content: space-between; align-items: center; padding: .5rem 1rem; color: #063; }
-h1 { margin: 0; font-size: clamp(1.1rem, 4vw, 1.8rem); }
-#score { margin: 0; font-size: 1.4rem; font-weight: 700; }
+#app { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+header { display: flex; justify-content: center; padding: .75rem 1rem; }
+#word { display: flex; gap: .4rem; }
+#word .letter {
+  min-width: 2.4rem; padding: .2rem .4rem; text-align: center;
+  font-size: clamp(2rem, 9vw, 3.6rem); font-weight: 800; line-height: 1.1;
+  color: #063; background: #fff; border-radius: .6rem; box-shadow: 0 3px 0 #0003;
+  transition: all .25s;
+}
+/* Bokstaven "släcks" när den är spräckt */
+#word .letter.off { color: #0003; background: #0001; box-shadow: none; transform: scale(.9); }
 #game { flex: 1; width: 100%; min-height: 0; display: block; }
 footer { padding: .25rem 1rem; font-size: .75rem; color: #063; opacity: .7; text-align: center; }
+#win {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: .5rem; background: #ffffffcc;
+}
+#win[hidden] { display: none; }
+#win .smile { font-size: min(40vw, 40vh); line-height: 1; animation: bounce .6s ease-out; }
+#win p { margin: 0; font-size: 2rem; font-weight: 800; color: #063; }
+#win button { font-size: 1.5rem; padding: .6rem 1.6rem; border: 0; border-radius: 2rem; background: #06b48a; color: #fff; font-weight: 700; }
+@keyframes bounce { 0% { transform: scale(0); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }

@@ -1,20 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="sv">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <meta name="theme-color" content="#7ad7f0" />
-    <title>Spel</title>
+    <title>Spräck ballongerna!</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <main id="app">
       <header>
-        <h1>Pop the balloons! 🎈</h1>
-        <p id="score" aria-live="polite">Score: 0</p>
+        <div id="word" aria-live="polite"></div>
       </header>
-      <canvas id="game" aria-label="Balloon game"></canvas>
-      <footer id="status">loading…</footer>
+      <canvas id="game" aria-label="Ballongspel"></canvas>
+      <div id="win" hidden>
+        <div class="smile">😊</div>
+        <p>Bra jobbat!</p>
+        <button id="again" type="button">Nytt ord</button>
+      </div>
+      <footer id="status">laddar…</footer>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>
