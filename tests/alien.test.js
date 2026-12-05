@@ -111,3 +111,26 @@ describe('aliens på månen', () => {
     expect([w.robot.x, w.robot.y]).toEqual([x, y]);
   });
 });
+
+describe('trappan blockerar aldrig vägen', () => {
+  it('alla andra rutor på båda våningarna hänger ihop utan trappans ruta', () => {
+    for (let s = 1; s < 60; s++) {
+      const w = createWorld(seeded(s));
+      const sx = Math.floor(w.stairs.x), sy = Math.floor(w.stairs.y);
+      for (const rocks of w.maps) {
+        const seen = new Set(), open = [];
+        for (let y = 0; y < rocks.length; y++) for (let x = 0; x < rocks[0].length; x++) if (!rocks[y][x] && (x !== sx || y !== sy)) open.push([x, y]);
+        const q = [open[0]]; seen.add(open[0].join());
+        while (q.length) {
+          const [x, y] = q.pop();
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || ny >= rocks.length || nx >= rocks[0].length || rocks[ny][nx] || (nx === sx && ny === sy) || seen.has(nx + ',' + ny)) continue;
+            seen.add(nx + ',' + ny); q.push([nx, ny]);
+          }
+        }
+        expect(seen.size).toBe(open.length);
+      }
+    }
+  });
+});

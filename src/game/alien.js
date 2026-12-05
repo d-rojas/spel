@@ -51,7 +51,15 @@ function makeFloor(rng) {
 export function createWorld(rng = Math.random) {
   const f0 = makeFloor(rng), f1 = makeFloor(rng);
   for (;;) {
-    const common = f0.open.filter(([x, y]) => !f1.rocks[y][x]);
+    // Trappan får inte stå i en trång passage: då måste man åka med den för att komma förbi. Alla andra rutor ska hänga ihop utan den.
+    const passable = (f, x, y) => {
+      f.rocks[y][x] = true;
+      const rest = f.open.filter(([ox, oy]) => ox !== x || oy !== y);
+      const ok = reachable(f.rocks, rest[0]).size === rest.length;
+      f.rocks[y][x] = false;
+      return ok;
+    };
+    const common = f0.open.filter(([x, y]) => !f1.rocks[y][x] && passable(f0, x, y) && passable(f1, x, y));
     if (common.length) {
       const [sx, sy] = common[Math.floor(rng() * common.length)];
       const stairs = { x: sx + 0.5, y: sy + 0.5 };
