@@ -55,6 +55,9 @@ footer { padding: .25rem 1rem; font-size: .75rem; color: #063; opacity: .7; text
 .horror { position: relative; flex: 1; min-height: 0; margin: 0 .5rem .25rem; border-radius: 1rem; overflow: hidden; background: #0d0610; user-select: none; -webkit-user-select: none; }
 .horror canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .hud { position: absolute; top: .5rem; left: .75rem; right: .75rem; display: flex; gap: 1rem; align-items: center; color: #ffd9e6; font-weight: 800; font-size: 1.2rem; text-shadow: 0 2px 4px #000; pointer-events: none; }
+.hud .ammo { font-size: 1.3rem; padding: .05rem .6rem; background: #0008; border-radius: .6rem; }
+.hud .ammo.low { color: #ff6b6b; animation: ammoblink 1s infinite; }
+@keyframes ammoblink { 50% { opacity: .55; } }
 .hud button { pointer-events: auto; margin-left: auto; background: #0008; border: 0; border-radius: .6rem; font-size: 1.2rem; padding: .2rem .5rem; }
 .hover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: 1rem; text-align: center; color: #ffd9e6; background: #0d0610dd; }
 .hover[hidden] { display: none; }
@@ -65,4 +68,5 @@ footer { padding: .25rem 1rem; font-size: .75rem; color: #063; opacity: .7; text
 .dpad { display: none; position: absolute; right: .75rem; bottom: .75rem; width: 11rem; height: 11rem; grid-template: repeat(3, 1fr) / repeat(3, 1fr); touch-action: none; }
 .dpad button { border: 0; border-radius: 1rem; background: #ffffff33; color: #fff; font-size: 1.6rem; touch-action: none; }
 .dpad [data-k=up] { grid-area: 1 / 2; } .dpad [data-k=left] { grid-area: 2 / 1; } .dpad [data-k=right] { grid-area: 2 / 3; } .dpad [data-k=down] { grid-area: 3 / 2; }
-@media (pointer: coarse) { .dpad { display: grid; } }
+.fire { display: none; position: absolute; left: .75rem; bottom: .75rem; width: 6.5rem; height: 6.5rem; border: 0; border-radius: 50%; background: #e0457bcc; font-size: 2.6rem; touch-action: none; }
+@media (pointer: coarse) { .dpad { display: grid; } .fire { display: block; } }
