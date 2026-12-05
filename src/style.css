@@ -102,3 +102,13 @@ footer { padding: .25rem 1rem; font-size: .75rem; color: #063; opacity: .7; text
 .actions button { width: 4.2rem; height: 4.2rem; border: 0; border-radius: 50%; background: #ffffff33; font-size: 1.8rem; touch-action: none; }
 .actions #bscanbtn { background: #1d9e62aa; }
 @media (pointer: coarse) { .actions { display: flex; } }
+
+/* Aliens på månen */
+.alien { position: relative; flex: 1; min-height: 0; margin: 0 .5rem .25rem; border-radius: 1rem; overflow: hidden; background: #05060f; user-select: none; -webkit-user-select: none; }
+.alien canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.alien .hover { color: #dfe6ff; background: #05060fdd; }
+.alien .hover h2 { color: #4cff7a; text-shadow: 0 0 18px #4cff7a88; }
+.alien .hover button { background: #6d4aff; }
+.alien .fire { background: #6d4affcc; }
+.queenbar { position: absolute; top: 2.9rem; left: 50%; transform: translateX(-50%); max-width: 92%; padding: .3rem .9rem; border-radius: 1rem; background: #3a1550e6; color: #ffe27a; font-weight: 800; font-size: 1.05rem; text-align: center; pointer-events: none; border: 2px solid #ffd23f; }
+.queenbar.done { background: #1d6b3be6; color: #fff; animation: ammoblink 1s infinite; }

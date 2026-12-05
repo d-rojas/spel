@@ -4,6 +4,7 @@ import { mount as farg } from './games/farg.js';
 import { mount as horror } from './games/horror.js';
 import { mount as laskiga } from './games/laskiga.js';
 import { mount as bloody } from './games/bloody.js';
+import { mount as alien } from './games/alien.js';
 
 // Lägg till nya spel här: id används i URL:en (#ballong), label visas i menyn.
 const GAMES = [
@@ -12,6 +13,7 @@ const GAMES = [
   { id: 'horror', label: '🍭 Horror candy house', mount: horror },
   { id: 'laskiga', label: '👻 Läskiga huset', mount: laskiga },
   { id: 'bloody', label: '🩸 Bloody', mount: bloody },
+  { id: 'alien', label: '👽 Aliens på månen', mount: alien },
 ];
 
 const nav = document.getElementById('nav');
