@@ -1,0 +1,10 @@
+{
+  "name": "Spel",
+  "short_name": "Spel",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#7ad7f0",
+  "theme_color": "#7ad7f0",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
