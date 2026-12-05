@@ -9,12 +9,13 @@ export function mount(root) {
     <div class="hud">
       <span id="atime">⏱ 0 s</span>
       <span id="acount">💎 0/12</span>
+      <span id="afloor">⬇️ Nere</span>
       <button id="amute" type="button" aria-label="Ljud av/på">🔊</button>
     </div>
     <div id="astart" class="hover">
       <h2>👽 Aliens på månen</h2>
       <p>Tre utomjordingar har landat på månen!<br>Samla alla kristaller – men var och en tar bara sin egen färg.</p>
-      <p class="keys">Piltangenter ⬆️⬇️⬅️➡️ flyttar utomjordingen<br>Mellanslag byter vem du styr 🔁</p>
+      <p class="keys">Piltangenter ⬆️⬇️⬅️➡️ flyttar utomjordingen<br>Gå in i trappan 🪜 för att byta våning<br>Mellanslag byter vem du styr 🔁 – men det väcker roboten 🤖 som sover på nedre våningen!</p>
       <button id="ago" type="button">Starta</button>
     </div>
     <div id="aover" class="hover" hidden>
@@ -45,6 +46,9 @@ export function mount(root) {
   function sound(ev) {
     if (ev === 'crystal') { tone(880, 0.1, 'triangle', 0.18); setTimeout(() => tone(1320, 0.14, 'triangle', 0.18), 70); }
     if (ev === 'switch') tone(300, 0.12, 'square', 0.12, 600);
+    if (ev === 'stairs') { tone(330, 0.08, 'triangle', 0.15); setTimeout(() => tone(440, 0.08, 'triangle', 0.15), 80); setTimeout(() => tone(550, 0.1, 'triangle', 0.15), 160); }
+    if (ev === 'wake') tone(90, 0.7, 'sawtooth', 0.25, 220);
+    if (ev === 'caught') tone(200, 0.5, 'square', 0.25, 50);
     if (ev === 'win') [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'triangle', 0.2), i * 120));
   }
 
@@ -53,8 +57,10 @@ export function mount(root) {
   const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
   function doSwitch() {
     if (!started || world.won) return;
+    const was = world.robot.awake;
     switchAlien(world);
     sound('switch');
+    if (!was && world.robot.awake) sound('wake');
   }
   function onKeyDown(e) {
     if (e.key === ' ' || e.code === 'Space') {
@@ -135,6 +141,38 @@ export function mount(root) {
     ctx.restore();
   }
 
+  function drawRobot(r, t) {
+    const cx = ox + r.x * ts, cy = oy + r.y * ts, b = r.awake ? Math.sin(t * 10) * ts * 0.03 : 0;
+    ctx.save(); ctx.translate(cx, cy + b);
+    ctx.fillStyle = r.awake ? '#d94848' : '#7c8794';
+    ctx.beginPath(); ctx.roundRect(-ts * 0.32, -ts * 0.3, ts * 0.64, ts * 0.6, ts * 0.1); ctx.fill();
+    ctx.strokeStyle = '#444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -ts * 0.3); ctx.lineTo(0, -ts * 0.46); ctx.stroke();
+    ctx.fillStyle = r.awake ? '#ff0' : '#aab'; ctx.beginPath(); ctx.arc(0, -ts * 0.48, ts * 0.05, 0, 7); ctx.fill();
+    if (r.awake) {
+      ctx.fillStyle = '#ff0';
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * ts * 0.14, -ts * 0.08, ts * 0.08, 0, 7); ctx.fill(); }
+      ctx.fillStyle = '#222'; ctx.fillRect(-ts * 0.18, ts * 0.1, ts * 0.36, ts * 0.06);
+    } else {
+      ctx.strokeStyle = '#222'; ctx.lineWidth = 2;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * ts * 0.22, -ts * 0.08); ctx.lineTo(s * ts * 0.06, -ts * 0.08); ctx.stroke(); }
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(ts * 0.3)}px sans-serif`;
+      const z = (t * 1.5) % 1;
+      ctx.globalAlpha = 1 - z; ctx.fillText('z', ts * 0.25, -ts * 0.35 - z * ts * 0.3); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  function drawStairs(floor) {
+    const px = ox + (world.stairs.x - 0.5) * ts, py = oy + (world.stairs.y - 0.5) * ts;
+    ctx.fillStyle = '#5b4a35'; ctx.fillRect(px, py, ts, ts);
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 ? '#c9a46b' : '#e2c48d';
+      ctx.fillRect(px + ts * 0.08, py + ts * (0.08 + i * 0.22), ts * 0.84, ts * 0.18);
+    }
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(ts * 0.3)}px sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(floor === 0 ? '⬆' : '⬇', px + ts / 2, py + ts * 0.62); ctx.textAlign = 'start';
+  }
+
   function draw(t) {
     const W = canvas.width / dpr, H = canvas.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -143,18 +181,21 @@ export function mount(root) {
     for (const [sx, sy, sz] of stars) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2 + sx * 20); ctx.fillRect(sx * W, sy * H, sz, sz); }
     ctx.globalAlpha = 1;
     // månytan
-    ctx.fillStyle = '#9a9aa8'; ctx.fillRect(ox, oy, COLS * ts, ROWS * ts);
-    ctx.fillStyle = '#8a8a98';
+    const floor = world.aliens[world.active].floor;
+    ctx.fillStyle = floor === 0 ? '#9a9aa8' : '#7f93b8'; ctx.fillRect(ox, oy, COLS * ts, ROWS * ts);
+    ctx.fillStyle = floor === 0 ? '#8a8a98' : '#6f83a8';
     for (const [cx, cy, cr] of craters) { ctx.beginPath(); ctx.arc(ox + cx * ts, oy + cy * ts, cr * ts, 0, 7); ctx.fill(); }
     // stenar
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-      if (!world.rocks[y][x]) continue;
+      if (!world.maps[floor][y][x]) continue;
       const px = ox + x * ts, py = oy + y * ts;
       ctx.fillStyle = '#4a4a58'; ctx.beginPath(); ctx.roundRect(px + ts * 0.04, py + ts * 0.08, ts * 0.92, ts * 0.88, ts * 0.3); ctx.fill();
       ctx.fillStyle = '#6a6a7a'; ctx.beginPath(); ctx.roundRect(px + ts * 0.14, py + ts * 0.14, ts * 0.5, ts * 0.3, ts * 0.15); ctx.fill();
     }
-    for (const c of world.crystals) drawCrystal(c, t);
-    world.aliens.forEach((a, i) => { if (i !== world.active) drawAlien(a, t, false); });
+    drawStairs(floor);
+    for (const c of world.crystals) if (c.floor === floor) drawCrystal(c, t);
+    if (world.robot.floor === floor) drawRobot(world.robot, t);
+    world.aliens.forEach((a, i) => { if (i !== world.active && a.floor === floor) drawAlien(a, t, false); });
     drawAlien(world.aliens[world.active], t, true);
     // jordklot i hörnet
     ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.arc(W - 28, 28, 14, 0, 7); ctx.fill();
@@ -178,6 +219,7 @@ export function mount(root) {
     }
     $('#atime').textContent = `⏱ ${Math.floor(world.time)} s`;
     $('#acount').textContent = `💎 ${world.collected}/${world.total}`;
+    $('#afloor').textContent = world.aliens[world.active].floor === 0 ? '⬇️ Nere' : '⬆️ Uppe';
     $('#acount').style.color = COLORS[world.active];
     draw(now / 1000);
   }
