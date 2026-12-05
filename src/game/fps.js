@@ -7,13 +7,21 @@ export const WAKE_AT = 20;        // sekunder som robotarna står stilla
 export const PLAYER_SPEED = 3.2;  // rutor per sekund
 export const TURN_SPEED = 2.6;    // radianer per sekund
 const PLAYER_R = 0.25;
-const ROBOT_SPEED = 2.3;          // långsammare än spelaren, så man kan fly
+const ROBOT_SPEED = 2.3;          // grundfart (Mellan); långsammare än spelaren, så man kan fly
+// Svårighetsgrader: robotarnas fart (gånger grundfarten) och antal skott.
+export const DIFFICULTIES = {
+  easy: { label: 'Lätt', speed: 0.7, ammo: 20 },
+  medium: { label: 'Mellan', speed: 1, ammo: 20 },
+  hard: { label: 'Svårt', speed: 1.2, ammo: 12 }, // snabbaste roboten (+10 %) går fortfarande lite långsammare än spelaren
+};
 const KILL_DIST = 0.6;            // robot så här nära = man blir nedstucken
 const SHOT_COOLDOWN = 0.3;
 const HIT_RADIUS = 0.3;           // hur nära siktlinjen en robot måste vara för att träffas
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export function createFpsWorld(rng = Math.random, opts = {}) {
+  const difficulty = DIFFICULTIES[opts.difficulty] ? opts.difficulty : 'medium';
+  const level = DIFFICULTIES[difficulty];
   const grid = (opts.grid ?? generateMap(rng)).map((row) => [...row]);
   const cols = grid[0].length, rows = grid.length;
   const start = opts.start ?? { x: Math.floor(cols / 2), y: Math.floor(rows / 2) };
@@ -23,7 +31,8 @@ export function createFpsWorld(rng = Math.random, opts = {}) {
     rng, cols, rows, grid, floor,
     player: { x: start.x + 0.5, y: start.y + 0.5, angle: opts.angle ?? 0, r: PLAYER_R },
     robots: [], puffs: [],
-    ammo: FPS_AMMO, kills: 0, cooldown: 0,
+    difficulty, robotSpeed: ROBOT_SPEED * level.speed,
+    ammo: level.ammo, kills: 0, cooldown: 0,
     time: 0, awake: false, over: false, won: false,
   };
   const dist = distanceMap(w, start.x, start.y);
@@ -79,7 +88,7 @@ function moveRobot(w, dist, r, dt) {
   }
   const dx = tx - r.x, dy = ty - r.y;
   const len = Math.hypot(dx, dy) || 1;
-  const step = Math.min(len, ROBOT_SPEED * r.speedMul * dt);
+  const step = Math.min(len, w.robotSpeed * r.speedMul * dt);
   r.x += (dx / len) * step;
   r.y += (dy / len) * step;
   r.facing = Math.atan2(dy, dx);

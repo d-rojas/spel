@@ -1,10 +1,13 @@
-import { createFpsWorld, step, shoot, robotsLeft, FPS_AMMO, WAKE_AT, ROBOT_COUNT } from '../game/fps.js';
+import { createFpsWorld, step, shoot, robotsLeft, DIFFICULTIES, FPS_AMMO, WAKE_AT, ROBOT_COUNT } from '../game/fps.js';
 import { createAudio } from './audio.js';
 
 const FOV_PLANE = 0.8;      // kameraplanets längd (≈77° synfält)
 const COL_W = 2;            // bredd på varje raycast-kolumn i skärmpixlar
 const FOG_DIST = 9;         // hur långt man ser innan allt är svart
 const TEX = 64;
+const LEVEL_NOTES = { easy: 'Långsammare robotar', medium: 'Normal fart', hard: 'Snabbare robotar' };
+const levelKey = 'spel.fps.level';
+const savedLevel = () => { try { const v = localStorage.getItem(levelKey); return DIFFICULTIES[v] ? v : 'medium'; } catch { return 'medium'; } };
 
 // Stenvägg med fogar, sprickor och mossa, ritad en gång.
 function makeWallTexture() {
@@ -70,13 +73,17 @@ export function mount(root) {
       <div id="fstart" class="hover">
         <h2>👻 Läskiga huset</h2>
         <p>Robotarna står stilla i ${WAKE_AT} sekunder.<br>Sedan vaknar de, tar fram knivar och jagar dig!</p>
-        <p class="keys">⬆️⬇️ gå · ⬅️➡️ titta runt · A/D sidosteg<br>Mellanslag eller klick skjuter 🔫<br>Du har ${FPS_AMMO} skott · ett skott förstör en robot</p>
-        <button id="fgo" type="button">Starta</button>
+        <p class="keys">⬆️⬇️ gå · ⬅️➡️ titta runt · A/D sidosteg<br>Mellanslag eller klick skjuter 🔫 · ett skott förstör en robot</p>
+        <p class="pick">Välj svårighetsgrad:</p>
+        <div class="levels">
+          ${Object.entries(DIFFICULTIES).map(([id, d], i) => `<button type="button" class="level" data-level="${id}"><strong>${d.label}</strong><small>${LEVEL_NOTES[id]}<br>${d.ammo} skott</small><kbd>${i + 1}</kbd></button>`).join('')}
+        </div>
       </div>
       <div id="fover" class="hover" hidden>
         <h2 id="ftitle"></h2>
         <p id="fresult"></p>
         <button id="fretry" type="button">Försök igen</button>
+        <button id="fchange" type="button" class="secondary">Byt svårighet</button>
       </div>
       <button class="fire" id="ffire" type="button" aria-label="Skjut">🔫</button>
       <div class="dpad" aria-label="Styrkors">
@@ -97,6 +104,7 @@ export function mount(root) {
   let world = createFpsWorld();
   window.__fps = { get world() { return world; } }; // för felsökning och automatiska tester
   let started = false;
+  let difficulty = savedLevel();
   let muzzle = 0, wakeFlash = 0, hurt = 0, bannerT = 0, hitMark = 0, nextBeat = 0;
   let zbuf = [];
   const keys = new Set();
@@ -131,10 +139,15 @@ export function mount(root) {
       if (!started) start(); else if (!e.repeat) fire();
       return;
     }
+    if (!started) {
+      const level = { 1: 'easy', 2: 'medium', 3: 'hard' }[e.key];
+      if (level) { e.preventDefault(); start(level); }
+      else if (e.key === 'Enter') { e.preventDefault(); start(); }
+      return;
+    }
     const k = KEYMAP[e.key];
-    if (!k) { if (e.key === 'Enter' && !started) { e.preventDefault(); start(); } return; }
+    if (!k) return;
     e.preventDefault();
-    if (!started) { start(); return; }
     keys.add(k);
   }
   const onKeyUp = (e) => { const k = KEYMAP[e.key]; if (k) keys.delete(k); };
@@ -157,10 +170,12 @@ export function mount(root) {
   $('#ffire').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
   $('#fmute').addEventListener('click', () => { $('#fmute').textContent = audio.toggleMute() ? '🔇' : '🔊'; });
 
-  function start() {
+  function start(level = difficulty) {
+    difficulty = DIFFICULTIES[level] ? level : 'medium';
+    try { localStorage.setItem(levelKey, difficulty); } catch { /* ignoreras */ }
     audio.init();
     audio.startMusic('robots');
-    world = createFpsWorld();
+    world = createFpsWorld(Math.random, { difficulty });
     started = true;
     keys.clear();
     muzzle = wakeFlash = hurt = bannerT = hitMark = 0;
@@ -168,8 +183,16 @@ export function mount(root) {
     $('#fover').hidden = true;
     $('#fbanner').hidden = true;
   }
-  $('#fgo').addEventListener('click', start);
-  $('#fretry').addEventListener('click', start);
+  for (const b of root.querySelectorAll('.level')) b.addEventListener('click', () => start(b.dataset.level));
+  $('#fretry').addEventListener('click', () => start());
+  $('#fchange').addEventListener('click', () => { // tillbaka till nivåvalet
+    started = false;
+    $('#fover').hidden = true;
+    $('#fstart').hidden = false;
+    markLevel();
+  });
+  function markLevel() { for (const b of root.querySelectorAll('.level')) b.classList.toggle('current', b.dataset.level === difficulty); }
+  markLevel();
 
   function finish() {
     audio.stopMusic();
@@ -178,8 +201,8 @@ export function mount(root) {
     const secs = Math.floor(world.time);
     $('#ftitle').textContent = world.won ? 'Du klarade dig! 🎉' : 'Roboten tog dig! 🤖🔪';
     $('#fresult').textContent = world.won
-      ? `Alla robotar är förstörda efter ${secs} s med ${world.ammo} skott kvar.`
-      : `Du överlevde ${secs} s och förstörde ${world.kills} av ${world.robots.length} robotar.`;
+      ? `Alla robotar är förstörda efter ${secs} s med ${world.ammo} skott kvar. (${DIFFICULTIES[difficulty].label})`
+      : `Du överlevde ${secs} s och förstörde ${world.kills} av ${world.robots.length} robotar. (${DIFFICULTIES[difficulty].label})`;
     $('#fover').hidden = false;
   }
 

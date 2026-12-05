@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createFpsWorld, step, shoot, robotsLeft, FPS_AMMO, ROBOT_COUNT, WAKE_AT, PLAYER_SPEED } from '../src/game/fps.js';
+import { createFpsWorld, step, shoot, robotsLeft, DIFFICULTIES, FPS_AMMO, ROBOT_COUNT, WAKE_AT, PLAYER_SPEED } from '../src/game/fps.js';
 import { distanceMap } from '../src/game/horror.js';
 
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -143,5 +143,47 @@ describe('Läskiga huset (FPS)', () => {
       expect(w.robots.length).toBeGreaterThanOrEqual(4);
       expect(robotsLeft(w)).toBe(w.robots.length);
     }
+  });
+
+  // ---- svårighetsgrader ----
+  const walked = (difficulty) => {
+    const w = make({ difficulty });
+    w.time = WAKE_AT; w.awake = true;
+    w.robots = [robot(12.5, 2.5)];
+    const x0 = w.robots[0].x;
+    step(w, none, 0.05); // ett steg efter vaknandet
+    for (let i = 0; i < 9; i++) step(w, none, 0.05);
+    return x0 - w.robots[0].x; // hur långt roboten gått mot spelaren på 0,5 s
+  };
+
+  it('Mellan är som förut: 20 skott och robotfart 2,3 rutor/s', () => {
+    const w = createFpsWorld(seeded(3));
+    expect(w.difficulty).toBe('medium');
+    expect(w.ammo).toBe(20);
+    expect(w.robotSpeed).toBeCloseTo(2.3, 5);
+    expect(DIFFICULTIES.medium).toMatchObject({ label: 'Mellan', speed: 1, ammo: FPS_AMMO });
+  });
+
+  it('Lätt: robotarna rör sig långsammare än på Mellan', () => {
+    expect(createFpsWorld(seeded(3), { difficulty: 'easy' }).robotSpeed).toBeLessThan(2.3);
+    expect(createFpsWorld(seeded(3), { difficulty: 'easy' }).ammo).toBe(20);
+    expect(walked('easy')).toBeLessThan(walked('medium'));
+  });
+
+  it('Svårt: robotarna är snabbare men man har färre skott', () => {
+    const hard = createFpsWorld(seeded(3), { difficulty: 'hard' });
+    expect(hard.robotSpeed).toBeGreaterThan(2.3);
+    expect(hard.ammo).toBeLessThan(20);
+    expect(hard.ammo).toBe(12);
+    expect(walked('hard')).toBeGreaterThan(walked('medium'));
+  });
+
+  it('även Svårt går att fly från: roboten är långsammare än spelaren', () => {
+    // även den snabbaste roboten (fartvariation +10 %) är långsammare än spelaren
+    expect(createFpsWorld(seeded(3), { difficulty: 'hard' }).robotSpeed * 1.1).toBeLessThan(PLAYER_SPEED);
+  });
+
+  it('okänd svårighetsgrad blir Mellan', () => {
+    expect(createFpsWorld(seeded(3), { difficulty: 'omöjligt' }).difficulty).toBe('medium');
   });
 });
