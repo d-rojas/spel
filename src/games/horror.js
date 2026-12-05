@@ -81,6 +81,7 @@ function createGame(theme) {
 
     // ---------- Styrning ----------
     const keys = new Set();
+    let spaceHeld = false; // håller man inne mellanslag skjuter man automatiskt
     const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
 
     function fire() {
@@ -94,7 +95,7 @@ function createGame(theme) {
       if (e.key === ' ' || e.code === 'Space') {
         e.preventDefault();
         if (!started) start();
-        else if (!e.repeat) fire(); // ett tryck = ett skott
+        else { spaceHeld = true; if (!e.repeat) fire(); } // håll inne = autoeld (i frame())
         return;
       }
       const k = KEYMAP[e.key];
@@ -106,8 +107,8 @@ function createGame(theme) {
       if (!started) { start(); return; }
       keys.add(k);
     }
-    const onKeyUp = (e) => { const k = KEYMAP[e.key]; if (k) keys.delete(k); };
-    const onBlur = () => keys.clear();
+    const onKeyUp = (e) => { if (e.key === ' ' || e.code === 'Space') spaceHeld = false; const k = KEYMAP[e.key]; if (k) keys.delete(k); };
+    const onBlur = () => { keys.clear(); spaceHeld = false; };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
@@ -339,6 +340,7 @@ function createGame(theme) {
       last = now;
       muzzle = Math.max(0, muzzle - dt);
       if (started && !world.over) {
+        if (spaceHeld) fire(); // vapnets nedkylning styr takten
         const input = { dx: (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0), dy: (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0) };
         for (const ev of step(world, input, dt)) {
           sound(ev);
@@ -349,7 +351,7 @@ function createGame(theme) {
             if (secs > prev) { try { localStorage.setItem(bestKey, String(secs)); } catch { /* ignoreras */ } }
             $('#hresult').textContent = `Du överlevde ${secs} s, plockade ${world.collected} ${theme.pickup.name} och dödade ${world.kills} monster. Rekord: ${Math.max(secs, prev)} s`;
             $('#hover').hidden = false;
-            keys.clear();
+            keys.clear(); spaceHeld = false;
           }
         }
         for (const b of world.burst.splice(0)) { // gnistor där ett monster dog

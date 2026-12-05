@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWorld, step, isWall, distanceMap, addMonster, nearestMonsterDistance, rayLength, generateMap, shoot, START_AMMO, AMMO_PER_CANDY, SHOTS_TO_KILL, COLS, ROWS, PLAYER_SPEED } from '../src/game/horror.js';
+import { createWorld, step, isWall, distanceMap, addMonster, nearestMonsterDistance, rayLength, generateMap, shoot, START_AMMO, AMMO_PER_CANDY, SHOTS_TO_KILL, KNOCKBACK, COLS, ROWS, PLAYER_SPEED } from '../src/game/horror.js';
 
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const none = { dx: 0, dy: 0 };
@@ -151,7 +151,7 @@ describe('horror candy house', () => {
   // ---- pistol ----
   const monsterAt = (x, y) => ({ x, y, speedMul: 1, hue: 0, hp: SHOTS_TO_KILL, stun: 0, flash: 0 });
   const faceRight = (w) => { w.player.fx = 1; w.player.fy = 0; };
-  const fire = (w) => { const ev = shoot(w); step(w, none, 0.3); return ev; }; // 0.3 s: skottet hinner flyga och vapnet kyls av
+  const fire = (w) => { const ev = shoot(w); step(w, none, 0.6); return ev; }; // 0.6 s: skottet hinner flyga (även efter knockback) och vapnet kyls av
 
   it('man börjar med 10 skott och 3 skott krävs per monster', () => {
     expect(START_AMMO).toBe(10);
@@ -176,11 +176,24 @@ describe('horror candy house', () => {
     fire(w); fire(w);
     expect(w.monsters).toHaveLength(1);
     expect(w.monsters[0].hp).toBe(1);
-    const ev = shoot(w); w.cooldown = 0; step(w, none, 0.3);
+    const ev = shoot(w); w.cooldown = 0; step(w, none, 0.6);
     expect(w.monsters).toHaveLength(0);
     expect(w.kills).toBe(1);
     expect(w.ammo).toBe(START_AMMO - 3);
     expect(ev).toEqual(['shoot']);
+  });
+
+  it('ett träffat monster slängs 2 rutor bakåt (men inte genom väggar)', () => {
+    const w = fixed();
+    w.grace = 999; faceRight(w);
+    w.monsters = [monsterAt(10.5, 5.5)];
+    fire(w);
+    expect(KNOCKBACK).toBe(2);
+    expect(w.monsters[0].x).toBeCloseTo(12.5, 1);
+    expect(w.monsters[0].y).toBeCloseTo(5.5, 5);
+    w.monsters[0].x = 14.5; w.cooldown = 0;
+    fire(w);
+    expect(w.monsters[0].x).toBeLessThan(16); // stoppas av ytterväggen (x=16)
   });
 
   it('skott stoppas av väggar och missar inte genom dem', () => {

@@ -15,6 +15,7 @@ export const AMMO_PER_CANDY = 3;     // skott man får av varje godis
 export const SHOTS_TO_KILL = 3;      // träffar som krävs för att döda ett monster
 const BULLET_SPEED = 14;             // rutor per sekund
 const SHOT_COOLDOWN = 0.22;
+export const KNOCKBACK = 2;          // rutor som ett träffat monster slängs bakåt
 const STUN = 0.12;                   // monstret stannar till en kort stund när det träffas
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -181,6 +182,17 @@ export function shoot(w) {
   return ['shoot'];
 }
 
+// Slänger monstret KNOCKBACK rutor bakåt i skottets riktning; väggar stoppar det.
+function knockback(w, m, vx, vy) {
+  const len = Math.hypot(vx, vy) || 1;
+  const ux = vx / len, uy = vy / len;
+  for (let i = 0; i < KNOCKBACK * 10; i++) {
+    const nx = m.x + ux * 0.1, ny = m.y + uy * 0.1;
+    if (blocked(w, nx, ny, 0.3)) break;
+    m.x = nx; m.y = ny;
+  }
+}
+
 function updateBullets(w, dt, events) {
   for (let i = w.bullets.length - 1; i >= 0; i--) {
     const b = w.bullets[i];
@@ -195,6 +207,7 @@ function updateBullets(w, dt, events) {
       if (!m) continue;
       dead = true;
       m.hp -= 1; m.stun = STUN; m.flash = 0.15;
+      knockback(w, m, b.vx, b.vy);
       events.push('hit');
       if (m.hp <= 0) {
         w.monsters.splice(w.monsters.indexOf(m), 1);
