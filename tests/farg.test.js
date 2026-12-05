@@ -1,38 +1,51 @@
 import { describe, it, expect } from 'vitest';
-import { newRound, guess, targetColor, COLORS } from '../src/game/farg.js';
+import { newRound, check, hint, normalize, MIXES } from '../src/game/farg.js';
 
-const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
+const fixed = (name) => {
+  const m = MIXES.find((x) => x.name === name);
+  return { left: { name: m.a }, right: { name: m.b }, answer: { name: m.name, hex: m.hex }, wrong: 0, solved: false };
+};
 
-describe('gissa färg', () => {
-  it('ger två olika färger, en per hand', () => {
-    for (let i = 0; i < 50; i++) {
+describe('gissa färg (blanda färger)', () => {
+  it('händerna håller två olika färger vars blandning är svaret', () => {
+    for (let i = 0; i < 100; i++) {
       const r = newRound();
-      expect(r.left.name).not.toBe(r.right.name);
-      expect(['left', 'right']).toContain(r.target);
+      const m = MIXES.find((x) => x.name === r.answer.name);
+      expect([r.left.name, r.right.name].sort()).toEqual([m.a, m.b].sort());
     }
   });
 
-  it('byter båda färgerna mellan omgångar', () => {
+  it('ändras varje omgång', () => {
     let r = newRound();
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 100; i++) {
       const next = newRound(Math.random, r);
-      const old = [r.left.name, r.right.name];
-      expect(old).not.toContain(next.left.name);
-      expect(old).not.toContain(next.right.name);
+      expect(next.answer.name).not.toBe(r.answer.name);
       r = next;
     }
   });
 
-  it('målet är färgen i rätt hand och gissningen rättas', () => {
-    const r = newRound(seq(0, 0, 0.9)); // target = right
-    expect(r.target).toBe('right');
-    expect(targetColor(r)).toBe(r.right);
-    expect(guess(r, 'right')).toBe('right');
-    expect(guess(r, 'left')).toBe('wrong');
+  it('rätt svar godtas oavsett versaler och mellanslag', () => {
+    expect(normalize(' ljus blå ')).toBe('LJUSBLÅ');
+    const r = fixed('LJUSBLÅ');
+    expect(check(r, 'ljus blå')).toBe('right');
+    expect(r.solved).toBe(true);
   });
 
-  it('färgerna har svenska namn och hex-värden', () => {
-    for (const c of COLORS) expect(c.hex).toMatch(/^#[0-9a-f]{6}$/i);
-    expect(COLORS.map((c) => c.name)).toContain('GRÖN');
+  it('tomt svar räknas inte, fel svar ger en bokstav till', () => {
+    const r = fixed('ORANGE');
+    expect(check(r, '  ')).toBe(null);
+    expect(r.wrong).toBe(0);
+    expect(hint(r).filter((t) => t.shown)).toHaveLength(0);
+    expect(check(r, 'röd')).toBe('wrong');
+    expect(hint(r).map((t) => t.shown)).toEqual([true, false, false, false, false, false]);
+    expect(check(r, 'blå')).toBe('wrong');
+    expect(hint(r).filter((t) => t.shown).map((t) => t.ch).join('')).toBe('OR');
+  });
+
+  it('hjälpen visar aldrig fler bokstäver än ordet har och allt visas när man löst det', () => {
+    const r = fixed('GRÅ');
+    for (let i = 0; i < 10; i++) check(r, 'x');
+    expect(hint(r)).toHaveLength(3);
+    expect(hint(r).every((t) => t.shown)).toBe(true);
   });
 });

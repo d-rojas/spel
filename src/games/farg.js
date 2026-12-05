@@ -1,79 +1,138 @@
-import { newRound, targetColor, guess } from '../game/farg.js';
+import { newRound, check, hint } from '../game/farg.js';
 
-const rabbit = (side, x) => `
-  <g class="hand" data-side="${side}" role="button" tabindex="0" aria-label="${side === 'left' ? 'Vänster' : 'Höger'} hand">
-    <circle class="hit" cx="${x}" cy="150" r="62" fill="transparent"/>
-    <circle class="ball" cx="${x}" cy="130" r="38" stroke="#0003" stroke-width="3"/>
-    <circle cx="${x}" cy="168" r="17" fill="#f4efe9" stroke="#bdb3a8" stroke-width="3"/>
+const ear = (cx, rot) => `
+  <g transform="rotate(${rot} ${cx} 80)">
+    <ellipse cx="${cx}" cy="80" rx="27" ry="58" fill="url(#fur)" stroke="#e4d8cc" stroke-width="2"/>
+    <ellipse cx="${cx}" cy="86" rx="14" ry="40" fill="#ffc0b8" opacity=".85"/>
+  </g>`;
+
+const hand = (side, x) => `
+  <g class="hand" data-side="${side}">
+    <circle class="ball" cx="${x}" cy="186" r="38" stroke="#0003" stroke-width="3"/>
+    <circle cx="${x - 12}" cy="172" r="9" fill="#fff" opacity=".45"/>
+    <circle cx="${x}" cy="232" r="21" fill="url(#fur)" stroke="#e4d8cc" stroke-width="2"/>
+    <text class="label" x="${x}" y="282" text-anchor="middle"></text>
   </g>`;
 
 export function mount(root) {
   root.innerHTML = `
     <section class="farg">
-      <p class="prompt">Hitta färgen <strong id="target"></strong></p>
-      <svg id="scene" viewBox="0 0 400 320" aria-label="Kanin som håller två färger">
+      <p class="prompt">Vilken färg blir det?</p>
+      <svg id="scene" viewBox="0 0 400 390" aria-label="Kanin som håller två färger i händerna">
+        <defs>
+          <radialGradient id="fur" cx=".4" cy=".3" r=".8">
+            <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f6ece4"/>
+          </radialGradient>
+          <radialGradient id="iris" cx=".5" cy=".4" r=".7">
+            <stop offset="0" stop-color="#7fc4ff"/><stop offset="1" stop-color="#1f5fd0"/>
+          </radialGradient>
+        </defs>
         <g id="rabbit">
-          <ellipse cx="170" cy="85" rx="16" ry="48" fill="#f4efe9" stroke="#bdb3a8" stroke-width="3"/>
-          <ellipse cx="230" cy="85" rx="16" ry="48" fill="#f4efe9" stroke="#bdb3a8" stroke-width="3"/>
-          <ellipse cx="170" cy="90" rx="7" ry="32" fill="#ffb7c5"/>
-          <ellipse cx="230" cy="90" rx="7" ry="32" fill="#ffb7c5"/>
-          <ellipse cx="200" cy="255" rx="62" ry="58" fill="#f4efe9" stroke="#bdb3a8" stroke-width="3"/>
-          <line x1="150" y1="200" x2="62" y2="168" stroke="#f4efe9" stroke-width="22" stroke-linecap="round"/>
-          <line x1="250" y1="200" x2="338" y2="168" stroke="#f4efe9" stroke-width="22" stroke-linecap="round"/>
-          <circle cx="200" cy="150" r="52" fill="#f4efe9" stroke="#bdb3a8" stroke-width="3"/>
-          <circle id="eyeL" cx="181" cy="142" r="6" fill="#333"/>
-          <circle id="eyeR" cx="219" cy="142" r="6" fill="#333"/>
-          <ellipse cx="200" cy="158" rx="7" ry="5" fill="#ff8fa3"/>
-          <path id="mouth" d="M188 168 Q200 180 212 168" stroke="#333" stroke-width="3" fill="none" stroke-linecap="round"/>
+          ${ear(125, -14)}
+          ${ear(275, 14)}
+          <ellipse cx="170" cy="372" rx="30" ry="15" fill="url(#fur)" stroke="#e4d8cc" stroke-width="2"/>
+          <ellipse cx="230" cy="372" rx="30" ry="15" fill="url(#fur)" stroke="#e4d8cc" stroke-width="2"/>
+          <ellipse cx="200" cy="312" rx="64" ry="60" fill="url(#fur)" stroke="#e4d8cc" stroke-width="2"/>
+          <line x1="152" y1="272" x2="62" y2="236" stroke="#e4d8cc" stroke-width="30" stroke-linecap="round"/>
+          <line x1="248" y1="272" x2="338" y2="236" stroke="#e4d8cc" stroke-width="30" stroke-linecap="round"/>
+          <line x1="152" y1="272" x2="62" y2="236" stroke="url(#fur)" stroke-width="26" stroke-linecap="round"/>
+          <line x1="248" y1="272" x2="338" y2="236" stroke="url(#fur)" stroke-width="26" stroke-linecap="round"/>
+          <g id="head">
+            <circle cx="200" cy="178" r="76" fill="url(#fur)" stroke="#e4d8cc" stroke-width="2"/>
+            <path d="M188 104 q8 -16 22 -8 q-8 2 -6 10 z" fill="#fff" stroke="#e4d8cc" stroke-width="2"/>
+            <circle cx="150" cy="200" r="17" fill="#ff9aa8" opacity=".55"/>
+            <circle cx="250" cy="200" r="17" fill="#ff9aa8" opacity=".55"/>
+            <g id="eyes">
+              <circle cx="168" cy="172" r="15" fill="url(#iris)"/><circle cx="168" cy="174" r="8" fill="#14213d"/>
+              <circle cx="173" cy="167" r="5" fill="#fff"/><circle cx="163" cy="179" r="2.5" fill="#fff"/>
+              <circle cx="232" cy="172" r="15" fill="url(#iris)"/><circle cx="232" cy="174" r="8" fill="#14213d"/>
+              <circle cx="237" cy="167" r="5" fill="#fff"/><circle cx="227" cy="179" r="2.5" fill="#fff"/>
+            </g>
+            <ellipse cx="200" cy="193" rx="7" ry="5" fill="#ff7f93"/>
+            <path d="M200 198 v6 M184 204 Q200 222 216 204" stroke="#c0505f" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </g>
+          <g id="bubble">
+            <circle id="bubbleFill" cx="200" cy="50" r="38" fill="#ffffff66" stroke="#0004" stroke-width="3" stroke-dasharray="7 6"/>
+            <text id="bubbleQ" x="200" y="64" text-anchor="middle">?</text>
+          </g>
         </g>
-        ${rabbit('left', 62)}
-        ${rabbit('right', 338)}
+        ${hand('left', 56)}
+        ${hand('right', 344)}
       </svg>
+      <div id="tiles" aria-live="polite"></div>
+      <form id="form" autocomplete="off">
+        <input id="answer" type="text" inputmode="text" lang="sv" autocapitalize="characters"
+               autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Skriv färgen" aria-label="Skriv färgen" />
+        <button id="send" type="submit">Svara</button>
+      </form>
       <p id="msg" aria-live="polite"></p>
+      <button id="next" type="button" hidden>Nästa färg ➜</button>
     </section>`;
 
-  const target = root.querySelector('#target');
-  const msg = root.querySelector('#msg');
-  const scene = root.querySelector('#scene');
+  const $ = (s) => root.querySelector(s);
+  const scene = $('#scene');
+  const tiles = $('#tiles');
+  const form = $('#form');
+  const input = $('#answer');
+  const msg = $('#msg');
+  const next = $('#next');
   let round = newRound();
-  let locked = false;
-  let timer = null;
+
+  function renderTiles() {
+    tiles.replaceChildren(
+      ...hint(round).map(({ ch, shown }) => {
+        const el = document.createElement('span');
+        el.className = 'tile' + (shown ? ' shown' : '');
+        el.textContent = shown ? ch : '';
+        return el;
+      }),
+    );
+  }
 
   function render() {
-    target.textContent = targetColor(round).name;
     for (const side of ['left', 'right']) {
-      root.querySelector(`.hand[data-side="${side}"] .ball`).setAttribute('fill', round[side].hex);
+      const g = $(`.hand[data-side="${side}"]`);
+      g.querySelector('.ball').setAttribute('fill', round[side].hex);
+      g.querySelector('.label').textContent = round[side].name;
     }
-    scene.dataset.target = round.target; // för automatiska tester
-    msg.textContent = '';
+    $('#bubbleFill').setAttribute('fill', '#ffffff66');
+    $('#bubbleFill').removeAttribute('stroke-dasharray');
+    $('#bubbleFill').setAttribute('stroke-dasharray', '7 6');
+    $('#bubbleQ').style.display = '';
     scene.classList.remove('happy');
-    locked = false;
+    scene.dataset.answer = round.answer.name; // för automatiska tester
+    msg.textContent = '';
+    form.hidden = false;
+    next.hidden = true;
+    input.value = '';
+    renderTiles();
   }
 
-  function choose(side) {
-    if (locked) return;
-    const hand = root.querySelector(`.hand[data-side="${side}"]`);
-    if (guess(round, side) === 'right') {
-      locked = true;
-      msg.textContent = 'Rätt! 🎉';
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const result = check(round, input.value);
+    if (result === 'right') {
+      $('#bubbleFill').setAttribute('fill', round.answer.hex);
+      $('#bubbleFill').removeAttribute('stroke-dasharray');
+      $('#bubbleQ').style.display = 'none';
       scene.classList.add('happy');
-      timer = setTimeout(() => {
-        round = newRound(Math.random, round);
-        render();
-      }, 1400);
-    } else {
-      msg.textContent = 'Prova igen!';
-      hand.classList.remove('shake');
-      void hand.getBoundingClientRect(); // starta om animationen
-      hand.classList.add('shake');
+      msg.textContent = `Rätt! 🎉 ${round.left.name} + ${round.right.name} = ${round.answer.name}`;
+      form.hidden = true;
+      next.hidden = false;
+      renderTiles();
+    } else if (result === 'wrong') {
+      msg.textContent = 'Nästan! Här kommer en bokstav till.';
+      renderTiles();
+      input.select();
     }
-  }
+  });
 
-  for (const hand of root.querySelectorAll('.hand')) {
-    hand.addEventListener('pointerdown', () => choose(hand.dataset.side));
-    hand.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && choose(hand.dataset.side));
-  }
+  next.addEventListener('click', () => {
+    round = newRound(Math.random, round);
+    render();
+    input.focus();
+  });
+
   render();
-
-  return () => clearTimeout(timer);
+  return () => {};
 }
