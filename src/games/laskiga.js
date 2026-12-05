@@ -65,6 +65,7 @@ export function mount(root) {
         <span id="fammo" class="ammo" title="Skott kvar">🔫 ${FPS_AMMO}</span>
         <button id="fmute" type="button" aria-label="Ljud av/på">🔊</button>
       </div>
+      <canvas id="fradar" class="radar" aria-label="Radar som visar robotar i närheten"></canvas>
       <div id="fbanner" class="banner" hidden>🤖🔪 ROBOTARNA HAR VAKNAT!</div>
       <div id="fstart" class="hover">
         <h2>👻 Läskiga huset</h2>
@@ -327,6 +328,56 @@ export function mount(root) {
     }
   }
 
+  // ---------- Radar (uppe till höger): spelaren i mitten, framåt är uppåt ----------
+  const radar = $('#fradar');
+  const rg = radar.getContext('2d');
+  const RADAR_RANGE = 12; // rutor
+  function drawRadar(t) {
+    const dpr = window.devicePixelRatio || 1, size = radar.clientWidth;
+    if (!size) return;
+    if (radar.width !== Math.round(size * dpr)) { radar.width = radar.height = Math.round(size * dpr); }
+    rg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rg.clearRect(0, 0, size, size);
+    const cx = size / 2, cy = size / 2, R = size / 2 - 3, scale = R / RADAR_RANGE;
+    rg.fillStyle = 'rgba(2,20,10,0.85)'; rg.beginPath(); rg.arc(cx, cy, R, 0, 7); rg.fill();
+    rg.save(); rg.beginPath(); rg.arc(cx, cy, R, 0, 7); rg.clip();
+    rg.strokeStyle = 'rgba(80,255,140,0.28)'; rg.lineWidth = 1;
+    for (let k = 1; k <= 3; k++) { rg.beginPath(); rg.arc(cx, cy, (R * k) / 3, 0, 7); rg.stroke(); }
+    rg.beginPath(); rg.moveTo(cx - R, cy); rg.lineTo(cx + R, cy); rg.moveTo(cx, cy - R); rg.lineTo(cx, cy + R); rg.stroke();
+    // synfältet (det du ser rakt fram)
+    const half = Math.atan(FOV_PLANE);
+    rg.fillStyle = 'rgba(80,255,140,0.10)'; rg.beginPath(); rg.moveTo(cx, cy); rg.arc(cx, cy, R, -Math.PI / 2 - half, -Math.PI / 2 + half); rg.closePath(); rg.fill();
+    // roterande svep med efterglöd
+    const a = (t * 2.2) % (Math.PI * 2);
+    for (let k = 0; k < 16; k++) {
+      rg.fillStyle = `rgba(80,255,140,${0.2 * (1 - k / 16)})`;
+      rg.beginPath(); rg.moveTo(cx, cy); rg.arc(cx, cy, R, a - (k + 1) * 0.05, a - k * 0.05); rg.closePath(); rg.fill();
+    }
+    // robotar
+    const p = world.player, cos = Math.cos(p.angle), sin = Math.sin(p.angle);
+    for (const r of world.robots) {
+      if (!r.alive) continue;
+      const dx = r.x - p.x, dy = r.y - p.y, dist = Math.hypot(dx, dy);
+      const fwd = dx * cos + dy * sin, side = -dx * sin + dy * cos; // framåt / åt höger
+      const k = dist > RADAR_RANGE ? (R - 5) / (dist * scale) : 1;     // utanför räckvidden: fastnar vid kanten
+      const bx = cx + side * scale * k, by = cy - fwd * scale * k;
+      const far = dist > RADAR_RANGE;
+      if (world.awake) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * (4 + Math.max(0, RADAR_RANGE - dist) * 0.9));
+        const rad = (far ? 3 : 4) + (dist < 6 ? 3 * pulse : 0);
+        const g = rg.createRadialGradient(bx, by, 0, bx, by, rad * 3);
+        g.addColorStop(0, `rgba(255,60,60,${far ? 0.5 : 0.95})`); g.addColorStop(1, 'rgba(255,60,60,0)');
+        rg.fillStyle = g; rg.beginPath(); rg.arc(bx, by, rad * 3, 0, 7); rg.fill();
+        rg.fillStyle = far ? '#ff6b6b99' : '#ff4040'; rg.beginPath(); rg.arc(bx, by, rad, 0, 7); rg.fill();
+      } else { // sovande: små kalla prickar
+        rg.fillStyle = far ? '#4ad8e855' : '#4ad8e8cc'; rg.beginPath(); rg.arc(bx, by, 3, 0, 7); rg.fill();
+      }
+    }
+    rg.restore();
+    rg.strokeStyle = 'rgba(80,255,140,0.7)'; rg.lineWidth = 2; rg.beginPath(); rg.arc(cx, cy, R, 0, 7); rg.stroke();
+    rg.fillStyle = '#fff'; rg.beginPath(); rg.moveTo(cx, cy - 6); rg.lineTo(cx - 4, cy + 4); rg.lineTo(cx + 4, cy + 4); rg.closePath(); rg.fill(); // du
+  }
+
   // ---------- Spel-loop ----------
   let last = performance.now(), raf = 0;
   function frame(now) {
@@ -360,6 +411,7 @@ export function mount(root) {
     $('#fammo').textContent = world.ammo > 0 ? `🔫 ${world.ammo}` : '🔫 0 – slut!';
     $('#fammo').classList.toggle('low', world.ammo <= 3);
     drawWorld(now / 1000);
+    drawRadar(now / 1000);
     raf = requestAnimationFrame(frame);
   }
   resize();

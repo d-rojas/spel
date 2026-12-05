@@ -74,3 +74,5 @@ footer { padding: .25rem 1rem; font-size: .75rem; color: #063; opacity: .7; text
 .banner { position: absolute; top: 18%; left: 0; right: 0; text-align: center; font-size: clamp(1.4rem, 5vw, 2.4rem); font-weight: 800; color: #ff4d4d; text-shadow: 0 0 18px #f00, 0 2px 4px #000; pointer-events: none; animation: ammoblink .5s infinite; }
 .banner[hidden] { display: none; }
 .fps canvas { cursor: crosshair; }
+
+.horror canvas.radar { inset: auto; top: 3.4rem; right: .75rem; width: clamp(110px, 22vw, 160px); height: clamp(110px, 22vw, 160px); pointer-events: none; filter: drop-shadow(0 0 8px #0fa6); }
