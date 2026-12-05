@@ -158,6 +158,7 @@ export function mount(root) {
 
   function start() {
     audio.init();
+    audio.startMusic('robots');
     world = createFpsWorld();
     started = true;
     keys.clear();
@@ -170,6 +171,7 @@ export function mount(root) {
   $('#fretry').addEventListener('click', start);
 
   function finish() {
+    audio.stopMusic();
     try { document.exitPointerLock(); } catch { /* ignoreras */ }
     keys.clear();
     const secs = Math.floor(world.time);
@@ -346,8 +348,10 @@ export function mount(root) {
         if (ev === 'wake') { wakeFlash = 1; bannerT = 2.5; }
         if (ev === 'eaten') finish();
       }
+      const near = world.awake ? Math.min(Infinity, ...world.robots.filter((r) => r.alive).map((r) => Math.hypot(r.x - world.player.x, r.y - world.player.y))) : Infinity;
+      // Lugn och spänd tills robotarna vaknar, därefter jaktrytm som blir intensivare ju närmare de kommer.
+      audio.setIntensity(world.awake ? 0.6 + 0.4 * Math.max(0, Math.min(1, 1 - near / 6)) : 0.15);
       if (audio.ready && world.awake && now / 1000 >= nextBeat) {
-        const near = Math.min(Infinity, ...world.robots.filter((r) => r.alive).map((r) => Math.hypot(r.x - world.player.x, r.y - world.player.y)));
         if (near < 7) { audio.tone(62, 0.14, 'sine', 0.35); nextBeat = now / 1000 + 0.35 + near * 0.12; }
       }
     }

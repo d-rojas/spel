@@ -1,3 +1,4 @@
+import { createAudio } from './audio.js';
 import { createWorld, step, shoot, nearestMonsterDistance, rayLength, isWall, START_AMMO, AMMO_PER_CANDY, SHOTS_TO_KILL } from '../game/horror.js';
 
 // Horror candy house: sett uppifrån, monster jagar spelaren genom ett mörkt godishus.
@@ -62,31 +63,11 @@ function createGame(theme) {
     let particles = [];
 
     // ---------- Ljud (WebAudio, startas först efter användarens första tryck) ----------
-    let audio = null, muted = false, nextBeat = 0;
+    const audio = createAudio();
+    let nextBeat = 0;
     const bestKey = 'spel.horror.best';
     const best = () => { try { return Number(localStorage.getItem(bestKey)) || 0; } catch { return 0; } };
-
-    function initAudio() {
-      if (audio) return;
-      try {
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const drone = ac.createOscillator(); const dg = ac.createGain();
-        drone.type = 'sawtooth'; drone.frequency.value = 48; dg.gain.value = 0.025;
-        const lfo = ac.createOscillator(); const lg = ac.createGain();
-        lfo.frequency.value = 0.15; lg.gain.value = 6; lfo.connect(lg); lg.connect(drone.frequency);
-        drone.connect(dg); dg.connect(ac.destination); drone.start(); lfo.start();
-        audio = { ac, dg };
-      } catch { audio = null; }
-    }
-    function tone(freq, dur, type = 'sine', vol = 0.2, slideTo = null) {
-      if (!audio || muted) return;
-      const { ac } = audio, t = ac.currentTime;
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = type; o.frequency.setValueAtTime(freq, t);
-      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
-    }
+    const tone = (...a) => audio.tone(...a);
     const thump = () => { tone(62, 0.14, 'sine', 0.35); setTimeout(() => tone(55, 0.14, 'sine', 0.25), 150); };
     function sound(ev) {
       if (ev === 'candy') { tone(880, 0.1, 'triangle', 0.15); setTimeout(() => tone(1320, 0.12, 'triangle', 0.15), 70); }
@@ -137,13 +118,12 @@ function createGame(theme) {
     }
     $('#hfire').addEventListener('pointerdown', (e) => { e.preventDefault(); fire(); });
     $('#hmute').addEventListener('click', () => {
-      muted = !muted;
-      $('#hmute').textContent = muted ? '🔇' : '🔊';
-      if (audio) audio.dg.gain.value = muted ? 0 : 0.025;
+      $('#hmute').textContent = audio.toggleMute() ? '🔇' : '🔊';
     });
 
     function start() {
-      initAudio();
+      audio.init();
+      audio.startMusic('candy');
       world = createWorld(); // ny slumpad bana varje gång
       buildLayer();
       beam = Math.PI / 2;
@@ -363,6 +343,7 @@ function createGame(theme) {
         for (const ev of step(world, input, dt)) {
           sound(ev);
           if (ev === 'eaten') {
+            audio.stopMusic();
             const secs = Math.floor(world.time);
             const prev = best();
             if (secs > prev) { try { localStorage.setItem(bestKey, String(secs)); } catch { /* ignoreras */ } }
@@ -377,8 +358,10 @@ function createGame(theme) {
             particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.6, color: theme.eye.glow });
           }
         }
-        if (audio && !muted && now / 1000 >= nextBeat) {
-          const d = nearestMonsterDistance(world);
+        const nearest = nearestMonsterDistance(world);
+        audio.setIntensity(nearest < 8 ? 1 - nearest / 8 : 0); // musiken blir mer kuslig när något är nära
+        if (audio.ready && now / 1000 >= nextBeat) {
+          const d = nearest;
           if (d < 6) { thump(); nextBeat = now / 1000 + 0.35 + d * 0.12; }
         }
       }
@@ -401,7 +384,7 @@ function createGame(theme) {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('resize', resize);
-      if (audio) audio.ac.close();
+      audio.close();
       delete window.__horror;
     };
   };
