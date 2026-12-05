@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWorld, step, isWall, distanceMap, addMonster, nearestMonsterDistance, MAP, PLAYER_SPEED } from '../src/game/horror.js';
+import { createWorld, step, isWall, distanceMap, addMonster, nearestMonsterDistance, rayLength, MAP, PLAYER_SPEED } from '../src/game/horror.js';
 
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const none = { dx: 0, dy: 0 };
@@ -104,5 +104,14 @@ describe('horror candy house', () => {
       expect(w.dist[Math.floor(m.y) * w.cols + Math.floor(m.x)]).toBeGreaterThanOrEqual(8);
     }
     expect(nearestMonsterDistance(w)).toBeGreaterThan(1);
+  });
+
+  it('ficklampans ljus stoppas av väggar men når långt i öppna rum', () => {
+    const w = createWorld(seeded());
+    // Rad 5 är en öppen korridor: långt åt sidorna, väggen på rad 4 rakt upp, väggen på rad 8 rakt ner.
+    expect(rayLength(w, 8.5, 5.5, 0, 20)).toBeGreaterThan(6);
+    expect(rayLength(w, 8.5, 5.5, 0, 3)).toBe(3);
+    expect(rayLength(w, 8.5, 5.5, -Math.PI / 2, 20)).toBeCloseTo(0.5, 1);
+    expect(rayLength(w, 8.5, 5.5, Math.PI / 2, 20)).toBeCloseTo(2.5, 1);
   });
 });

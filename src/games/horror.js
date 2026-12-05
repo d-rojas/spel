@@ -1,4 +1,4 @@
-import { createWorld, step, nearestMonsterDistance, COLS, ROWS, isWall } from '../game/horror.js';
+import { createWorld, step, nearestMonsterDistance, rayLength, COLS, ROWS, isWall } from '../game/horror.js';
 
 const CANDY_COLORS = ['#ff4d6d', '#ffd23f', '#4dd2ff', '#9b5de5', '#2eea8b'];
 const MONSTER_TINTS = [['#1b0f24', '#5b2a7a'], ['#0e1a14', '#1f6b4a'], ['#240f0f', '#7a2a2a']];
@@ -36,6 +36,10 @@ export function mount(root) {
   window.__horror = { get world() { return world; } }; // för felsökning och automatiska tester
   let started = false;
   let ts = 20, ox = 0, oy = 0, dpr = 1, layer = null;
+  let beam = Math.PI / 2;             // ficklampans riktning (radianer), mjukt efter spelarens riktning
+  const dark = document.createElement('canvas'); // mörkerlager där ljuskäglan stansas ut
+  const BEAM_HALF = Math.PI / 4;      // 45° åt vänster + 45° åt höger = 90° totalt
+  const BEAM_RANGE = 6.5;             // rutor
 
   // ---------- Ljud (WebAudio, startas först efter användarens första tryck) ----------
   let audio = null, muted = false, nextBeat = 0;
@@ -210,21 +214,49 @@ export function mount(root) {
     }
   }
 
-  function draw(t) {
+  function draw(t, dt) {
     const W = canvas.width / dpr, H = canvas.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0d0610'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(layer, ox, oy, COLS * ts, ROWS * ts);
     for (const c of world.candies) drawCandy(c, t);
     for (const m of world.monsters) drawMonsterBody(m, t);
-    drawPlayer();
 
-    // Mörker med ficklampa runt spelaren som flimrar.
-    const px = ox + world.player.x * ts, py = oy + world.player.y * ts;
-    const flicker = 1 + Math.sin(t * 9) * 0.03 + (Math.sin(t * 23) > 0.97 ? -0.18 : 0);
-    const dark = ctx.createRadialGradient(px, py, ts * 1.1 * flicker, px, py, ts * 4.3 * flicker);
-    dark.addColorStop(0, 'rgba(8,0,12,0)'); dark.addColorStop(1, 'rgba(8,0,12,0.95)');
-    ctx.fillStyle = dark; ctx.fillRect(0, 0, W, H);
+    // Mörker: allt är mörkt utom en 90° ljuskägla framför spelaren som stoppas av väggar.
+    const p = world.player, px = ox + p.x * ts, py = oy + p.y * ts;
+    const target = Math.atan2(p.fy, p.fx);
+    let diff = target - beam;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // kortaste vägen runt
+    beam += diff * Math.min(1, dt * 14);
+    const flicker = 1 + Math.sin(t * 9) * 0.03 + (Math.sin(t * 23) > 0.97 ? -0.2 : 0);
+    const range = BEAM_RANGE * flicker;
+
+    dark.width = canvas.width; dark.height = canvas.height;
+    const dc = dark.getContext('2d');
+    dc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dc.fillStyle = 'rgba(6,0,10,0.97)'; dc.fillRect(0, 0, W, H);
+    dc.globalCompositeOperation = 'destination-out';
+    const punch = (half, strength) => {
+      dc.beginPath(); dc.moveTo(px, py);
+      const rays = 48;
+      for (let i = 0; i <= rays; i++) {
+        const a = beam - half + (i / rays) * half * 2;
+        const len = rayLength(world, p.x, p.y, a, range);
+        dc.lineTo(px + Math.cos(a) * len * ts, py + Math.sin(a) * len * ts);
+      }
+      dc.closePath();
+      const g = dc.createRadialGradient(px, py, ts * 0.3, px, py, range * ts);
+      g.addColorStop(0, `rgba(0,0,0,${strength})`); g.addColorStop(0.6, `rgba(0,0,0,${strength * 0.7})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      dc.fillStyle = g; dc.fill();
+    };
+    punch(BEAM_HALF * 1.12, 0.45); // mjuk kant
+    punch(BEAM_HALF, 0.95);        // själva ljuskäglan
+    ctx.drawImage(dark, 0, 0, W, H);
+    drawPlayer(); // spelaren syns alltid, även utanför ljuset
+    // Ficklampans glödande lins
+    const lens = ctx.createRadialGradient(px, py, 0, px, py, ts * 0.9);
+    lens.addColorStop(0, 'rgba(255,240,180,0.25)'); lens.addColorStop(1, 'rgba(255,240,180,0)');
+    ctx.fillStyle = lens; ctx.fillRect(px - ts, py - ts, ts * 2, ts * 2);
 
     for (const m of world.monsters) drawEyes(m);
 
@@ -263,7 +295,7 @@ export function mount(root) {
     }
     timeEl.textContent = `⏱ ${Math.floor(world.time)} s`;
     candyEl.textContent = `🍬 ${world.collected}`;
-    draw(now / 1000);
+    draw(now / 1000, dt);
     raf = requestAnimationFrame(frame);
   }
   resize();

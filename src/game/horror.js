@@ -136,6 +136,17 @@ function moveMonster(w, m, dt) {
   m.y += (dy / len) * step;
 }
 
+// Hur långt ljuset når från (x, y) i riktningen angle (radianer) innan det stoppas av en vägg.
+export function rayLength(w, x, y, angle, max) {
+  const dx = Math.cos(angle) * 0.05, dy = Math.sin(angle) * 0.05;
+  let cx = x, cy = y, d = 0;
+  while (d < max) {
+    cx += dx; cy += dy; d += 0.05;
+    if (isWall(w, Math.floor(cx), Math.floor(cy))) return d - 0.05;
+  }
+  return max;
+}
+
 export function nearestMonsterDistance(w) {
   return Math.min(Infinity, ...w.monsters.map((m) => Math.hypot(m.x - w.player.x, m.y - w.player.y)));
 }
