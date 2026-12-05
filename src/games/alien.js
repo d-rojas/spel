@@ -1,5 +1,5 @@
 import { createAudio } from './audio.js';
-import { createWorld, step, switchAlien, COLS, ROWS, RADIUS, COLORS } from '../game/alien.js';
+import { createWorld, step, switchAlien, missionText, COLS, ROWS, RADIUS, COLORS } from '../game/alien.js';
 
 // Aliens på månen: tre utomjordingar, mellanslag byter vem man styr. Samla kristaller i samma färg som utomjordingen.
 export function mount(root) {
@@ -12,9 +12,10 @@ export function mount(root) {
       <span id="afloor">⬇️ Nere</span>
       <button id="amute" type="button" aria-label="Ljud av/på">🔊</button>
     </div>
+    <div id="aqueen" class="queenbar"></div>
     <div id="astart" class="hover">
       <h2>👽 Aliens på månen</h2>
-      <p>Tre utomjordingar har landat på månen!<br>Samla alla kristaller – men var och en tar bara sin egen färg.</p>
+      <p>Tre utomjordingar har landat på månen!<br>👑 Drottningen på övre våningen ger er uppdrag. Klarar ni ett uppdrag går ni till henne för nästa.<br>Varje utomjording tar bara kristaller i sin egen färg.</p>
       <p class="keys">Piltangenter ⬆️⬇️⬅️➡️ flyttar utomjordingen<br>Gå in i trappan 🪜 för att byta våning<br>Mellanslag byter vem du styr 🔁 – men det väcker roboten 🤖 som sover på nedre våningen!</p>
       <button id="ago" type="button">Starta</button>
     </div>
@@ -47,6 +48,8 @@ export function mount(root) {
     if (ev === 'crystal') { tone(880, 0.1, 'triangle', 0.18); setTimeout(() => tone(1320, 0.14, 'triangle', 0.18), 70); }
     if (ev === 'switch') tone(300, 0.12, 'square', 0.12, 600);
     if (ev === 'stairs') { tone(330, 0.08, 'triangle', 0.15); setTimeout(() => tone(440, 0.08, 'triangle', 0.15), 80); setTimeout(() => tone(550, 0.1, 'triangle', 0.15), 160); }
+    if (ev === 'mission') [660, 880].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'triangle', 0.2), i * 130));
+    if (ev === 'newmission') [440, 554, 659].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'square', 0.12), i * 90));
     if (ev === 'wake') tone(90, 0.7, 'sawtooth', 0.25, 220);
     if (ev === 'caught') tone(200, 0.5, 'square', 0.25, 50);
     if (ev === 'win') [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'triangle', 0.2), i * 120));
@@ -162,6 +165,25 @@ export function mount(root) {
     ctx.restore();
   }
 
+  function drawQueen(q, t) {
+    const cx = ox + q.x * ts, cy = oy + q.y * ts, b = Math.sin(t * 3) * ts * 0.02;
+    ctx.save(); ctx.translate(cx, cy + b);
+    ctx.fillStyle = '#b3379b'; // klänning
+    ctx.beginPath(); ctx.moveTo(-ts * 0.2, -ts * 0.05); ctx.lineTo(ts * 0.2, -ts * 0.05); ctx.lineTo(ts * 0.4, ts * 0.4); ctx.lineTo(-ts * 0.4, ts * 0.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ff7ae0'; ctx.beginPath(); ctx.ellipse(0, -ts * 0.15, ts * 0.3, ts * 0.32, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff';
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * ts * 0.12, -ts * 0.15, ts * 0.08, ts * 0.11, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#102';
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * ts * 0.12, -ts * 0.13, ts * 0.04, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#ffd23f'; // krona
+    ctx.beginPath(); ctx.moveTo(-ts * 0.22, -ts * 0.38); ctx.lineTo(-ts * 0.24, -ts * 0.62); ctx.lineTo(-ts * 0.1, -ts * 0.5); ctx.lineTo(0, -ts * 0.68); ctx.lineTo(ts * 0.1, -ts * 0.5); ctx.lineTo(ts * 0.24, -ts * 0.62); ctx.lineTo(ts * 0.22, -ts * 0.38); ctx.closePath(); ctx.fill();
+    if (world.missionDone) { // "kom hit!"
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(ts * 0.3, -ts * 0.95, ts * 0.5, ts * 0.4, ts * 0.12); ctx.fill();
+      ctx.fillStyle = '#c0302f'; ctx.font = `bold ${Math.round(ts * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('!', ts * 0.55, -ts * 0.63); ctx.textAlign = 'start';
+    }
+    ctx.restore();
+  }
+
   function drawStairs(floor) {
     const px = ox + (world.stairs.x - 0.5) * ts, py = oy + (world.stairs.y - 0.5) * ts;
     ctx.fillStyle = '#5b4a35'; ctx.fillRect(px, py, ts, ts);
@@ -194,6 +216,7 @@ export function mount(root) {
     }
     drawStairs(floor);
     for (const c of world.crystals) if (c.floor === floor) drawCrystal(c, t);
+    if (world.queen.floor === floor) drawQueen(world.queen, t);
     if (world.robot.floor === floor) drawRobot(world.robot, t);
     world.aliens.forEach((a, i) => { if (i !== world.active && a.floor === floor) drawAlien(a, t, false); });
     drawAlien(world.aliens[world.active], t, true);
@@ -212,13 +235,16 @@ export function mount(root) {
         sound(ev);
         if (ev === 'win') {
           started = false;
-          $('#aresult').textContent = `Du samlade alla kristaller på ${Math.round(world.time)} sekunder!`;
+          $('#aresult').textContent = `Drottningen är nöjd! Alla uppdrag klara på ${Math.round(world.time)} sekunder.`;
           $('#aover').hidden = false;
         }
       }
     }
     $('#atime').textContent = `⏱ ${Math.floor(world.time)} s`;
     $('#acount').textContent = `💎 ${world.collected}/${world.total}`;
+    const qb = $('#aqueen');
+    qb.textContent = world.missionDone ? '👑 Uppdraget är klart! Gå upp till drottningen och rapportera.' : `👑 Uppdrag ${world.mi + 1}/${world.missions.length}: ${missionText(world.missions[world.mi])}`;
+    qb.classList.toggle('done', world.missionDone);
     $('#afloor').textContent = world.aliens[world.active].floor === 0 ? '⬇️ Nere' : '⬆️ Uppe';
     $('#acount').style.color = COLORS[world.active];
     draw(now / 1000);

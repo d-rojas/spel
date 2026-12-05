@@ -6,6 +6,27 @@ export const SPEED = 4; // rutor per sekund
 export const COLORS = ['#4cff7a', '#c77dff', '#ffa94d'];
 export const CRYSTALS_PER_ALIEN = 4;
 export const ROBOT_SPEED = 2.2;
+export const MISSION_COUNT = 3;
+const COLOR_NAMES = ['gröna', 'lila', 'orange'];
+
+// Drottningens uppdrag. Alla kan lösas oavsett var utomjordingarna står.
+export function missionText(m) {
+  if (m.type === 'color') return `Samla alla ${COLOR_NAMES[m.owner]} kristaller`;
+  if (m.type === 'floor') return m.floor === 1 ? 'Hämta alla kristaller på övre våningen' : 'Hämta alla kristaller på nedre våningen';
+  return 'Alla tre utomjordingar ska stå på övre våningen';
+}
+
+export function missionDone(w, m) {
+  if (m.type === 'color') return !w.crystals.some((c) => c.owner === m.owner);
+  if (m.type === 'floor') return !w.crystals.some((c) => c.floor === m.floor);
+  return w.aliens.every((a) => a.floor === 1);
+}
+
+function pickMissions(rng) {
+  const pool = [...COLORS.map((_, owner) => ({ type: 'color', owner })), { type: 'floor', floor: 0 }, { type: 'floor', floor: 1 }, { type: 'gather' }];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, MISSION_COUNT);
+}
 
 
 const isRock = (w, x, y, floor) => {
@@ -73,6 +94,8 @@ export function createWorld(rng = Math.random) {
       const [rx, ry] = take(0, ([x, y]) => Math.hypot(x - sx, y - sy) >= 3);
       const far = ([x, y]) => Math.hypot(x - rx, y - ry) >= 5 && Math.hypot(x - sx, y - sy) >= 2;
       if (!pools[0].some(far)) continue;
+      const [qx, qy] = take(1, ([x, y]) => Math.hypot(x - sx, y - sy) >= 3);
+      const queen = { x: qx + 0.5, y: qy + 0.5, floor: 1 };
       const aliens = COLORS.map((color, i) => {
         const [x, y] = take(0, far);
         return { id: i, color, x: x + 0.5, y: y + 0.5, sx: x + 0.5, sy: y + 0.5, floor: 0, face: 1, onStairs: false };
@@ -86,7 +109,7 @@ export function createWorld(rng = Math.random) {
         }
       });
       const robot = { x: rx + 0.5, y: ry + 0.5, hx: rx + 0.5, hy: ry + 0.5, floor: 0, awake: false };
-      return { maps: [f0.rocks, f1.rocks], stairs, robot, aliens, crystals, active: 0, collected: 0, total: crystals.length, time: 0, won: false };
+      return { maps: [f0.rocks, f1.rocks], stairs, robot, queen, missions: pickMissions(rng), mi: 0, missionDone: false, aliens, crystals, active: 0, collected: 0, total: crystals.length, time: 0, won: false };
     }
     return createWorld(rng);
   }
@@ -170,6 +193,11 @@ export function step(w, dt, input = { dx: 0, dy: 0 }) {
       }
     }
   }
-  if (w.crystals.length === 0) { w.won = true; events.push('win'); }
+  // drottningen: uppdraget klart → gå till henne för nästa
+  if (!w.missionDone && missionDone(w, w.missions[w.mi])) { w.missionDone = true; events.push('mission'); }
+  if (w.missionDone && a.floor === w.queen.floor && Math.hypot(w.queen.x - a.x, w.queen.y - a.y) < 0.9) {
+    if (w.mi === w.missions.length - 1) { w.won = true; events.push('win'); }
+    else { w.mi++; w.missionDone = false; events.push('newmission'); }
+  }
   return events;
 }

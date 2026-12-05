@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWorld, step, switchAlien, free, COLORS, CRYSTALS_PER_ALIEN } from '../src/game/alien.js';
+import { createWorld, step, switchAlien, free, missionText, missionDone, COLORS, CRYSTALS_PER_ALIEN } from '../src/game/alien.js';
 
 const seeded = (s = 1) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const empty = (w) => { w.maps = w.maps.map((m) => m.map((r) => r.map(() => false))); };
@@ -47,10 +47,11 @@ describe('aliens på månen', () => {
     expect(w.aliens[0].y).toBeGreaterThan(0);
   });
 
-  it('plockar bara kristaller i egen färg, på rätt våning, och vinner när alla är tagna', () => {
+  it('plockar bara kristaller i egen färg, på rätt våning, ', () => {
     const w = createWorld(seeded());
     w.stairs = { x: 15.5, y: 9.5 };
     w.robot.x = 0.5; w.robot.y = 0.5;
+    w.missions = [{ type: 'gather' }];
     w.crystals = [
       { x: 5.5, y: 5.5, owner: 1, color: COLORS[1], floor: 0 },
       { x: 5.5, y: 5.5, owner: 0, color: COLORS[0], floor: 1 },
@@ -64,8 +65,8 @@ describe('aliens på månen', () => {
     w.aliens[0].floor = 0;
     switchAlien(w);
     w.aliens[1].x = 5.5; w.aliens[1].y = 5.5;
-    expect(step(w, 0.01)).toEqual(['crystal', 'win']);
-    expect(w.won).toBe(true);
+    expect(step(w, 0.01)).toEqual(['crystal']);
+    expect(w.crystals).toHaveLength(0);
   });
 
   it('trappan tar utomjordingen upp och ner, en gång per besök', () => {
@@ -132,5 +133,49 @@ describe('trappan blockerar aldrig vägen', () => {
         expect(seen.size).toBe(open.length);
       }
     }
+  });
+});
+
+describe('drottningen och uppdragen', () => {
+  it('ger tre olika uppdrag med text, och drottningen står på övre våningen', () => {
+    for (let s = 1; s < 30; s++) {
+      const w = createWorld(seeded(s));
+      expect(w.missions).toHaveLength(3);
+      expect(new Set(w.missions.map(missionText)).size).toBe(3);
+      expect(w.queen.floor).toBe(1);
+      expect(free(w, w.queen.x, w.queen.y, 1)).toBe(true);
+      expect(w.missionDone).toBe(false);
+    }
+  });
+
+  it('klart uppdrag måste rapporteras till drottningen innan nästa ges; sista ger vinst', () => {
+    const w = createWorld(seeded());
+    w.stairs = { x: 15.5, y: 9.5 };
+    w.robot.awake = false;
+    w.missions = [{ type: 'color', owner: 0 }, { type: 'gather' }];
+    w.crystals = [{ x: 2.5, y: 2.5, owner: 0, color: COLORS[0], floor: 0 }, { x: 9.5, y: 9.5, owner: 1, color: COLORS[1], floor: 0 }];
+    w.aliens.forEach((a) => { a.x = 2.5; a.y = 2.5; a.floor = 0; });
+    expect(step(w, 0.01)).toEqual(['crystal', 'mission']);
+    expect(w.missionDone).toBe(true);
+    expect(w.mi).toBe(0);
+    w.aliens[0].floor = 1; w.queen = { x: 6.5, y: 6.5, floor: 1 };
+    w.aliens[0].x = 6.5; w.aliens[0].y = 6.5;
+    expect(step(w, 0.01)).toEqual(['newmission']);
+    expect(w.mi).toBe(1);
+    w.aliens.forEach((a) => { a.floor = 1; });
+    expect(missionDone(w, w.missions[1])).toBe(true);
+    expect(step(w, 0.01)).toEqual(['mission', 'win']);
+    expect(w.won).toBe(true);
+  });
+
+  it('uppdrag utan att nå drottningen vinner inte', () => {
+    const w = createWorld(seeded());
+    w.missions = [{ type: 'gather' }];
+    w.aliens.forEach((a) => { a.floor = 1; });
+    w.queen = { x: 15.5, y: 9.5, floor: 1 };
+    w.aliens[0].x = 1.5; w.aliens[0].y = 1.5; w.robot.awake = false;
+    step(w, 0.01);
+    expect(w.won).toBe(false);
+    expect(w.missionDone).toBe(true);
   });
 });

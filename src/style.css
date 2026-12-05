@@ -93,3 +93,5 @@ footer { padding: .25rem 1rem; font-size: .75rem; color: #063; opacity: .7; text
 .alien .hover h2 { color: #4cff7a; text-shadow: 0 0 18px #4cff7a88; }
 .alien .hover button { background: #6d4aff; }
 .alien .fire { background: #6d4affcc; }
+.queenbar { position: absolute; top: 2.9rem; left: 50%; transform: translateX(-50%); max-width: 92%; padding: .3rem .9rem; border-radius: 1rem; background: #3a1550e6; color: #ffe27a; font-weight: 800; font-size: 1.05rem; text-align: center; pointer-events: none; border: 2px solid #ffd23f; }
+.queenbar.done { background: #1d6b3be6; color: #fff; animation: ammoblink 1s infinite; }
