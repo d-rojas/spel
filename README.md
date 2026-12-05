@@ -11,8 +11,9 @@ npm run build    # output in dist/
 ```
 
 ## Layout
-- `src/game/` – pure game logic (testable, no DOM)
-- `src/main.js` – canvas rendering and input
+- `src/game/` – pure game logic per game (testable, no DOM)
+- `src/games/` – one `mount(root)` module per game (rendering + input); returns an unmount function
+- `src/main.js` – navigation; add a new game by adding one entry to `GAMES`
 - `public/` – static files copied as-is (favicon, later: sounds, images)
 - `assets/` – source art/audio not shipped directly
 - `tests/` – unit tests (Vitest)
