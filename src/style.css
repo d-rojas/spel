@@ -85,3 +85,20 @@ footer { padding: .25rem 1rem; font-size: .75rem; color: #063; opacity: .7; text
 .level[data-level=easy] { background: #2e9e6b; } .level[data-level=medium] { background: #d98a1f; } .level[data-level=hard] { background: #c0302f; }
 .level.current { outline: 3px solid #fff; outline-offset: 2px; }
 .hover button.secondary { background: #ffffff22; font-size: 1.1rem; padding: .4rem 1.2rem; margin-top: 0; }
+
+/* Bloody */
+.bloody { background: #020203; }
+.bloody canvas { cursor: crosshair; }
+.hpbar { position: absolute; top: 2.9rem; left: .75rem; width: clamp(120px, 24vw, 200px); height: .55rem; background: #0009; border: 1px solid #ffffff33; border-radius: .4rem; overflow: hidden; pointer-events: none; }
+.hpbar i { display: block; height: 100%; background: linear-gradient(#e0323a, #8d1018); transition: width .15s; }
+.log { position: absolute; top: 4rem; left: .75rem; margin: 0; padding: .45rem .7rem; list-style: none; max-width: 17rem; font: 600 .78rem ui-monospace, Menlo, monospace; color: #8affb4aa; background: #00000099; border: 1px solid #58ffa044; border-radius: .5rem; pointer-events: none; }
+.log li { padding: .08rem 0; color: #7fa690; } .log li.done { color: #7dffae; }
+.scanbar { position: absolute; left: 50%; bottom: 1.2rem; transform: translateX(-50%); width: min(70vw, 20rem); text-align: center; color: #7dffae; font: 700 .9rem ui-monospace, Menlo, monospace; pointer-events: none; }
+.scanbar[hidden] { display: none; }
+.scanbar i { display: block; margin-top: .3rem; height: .5rem; background: #0009; border: 1px solid #58ffa088; border-radius: .3rem; overflow: hidden; }
+.scanbar b { display: block; height: 100%; background: #58ffa0; box-shadow: 0 0 8px #58ffa0; }
+.banner.small { font-size: clamp(1rem, 3.4vw, 1.5rem); top: 14%; color: #ffb3b3; animation: none; padding: 0 1rem; }
+.actions { display: none; position: absolute; left: .75rem; bottom: 8rem; flex-direction: column; gap: .6rem; }
+.actions button { width: 4.2rem; height: 4.2rem; border: 0; border-radius: 50%; background: #ffffff33; font-size: 1.8rem; touch-action: none; }
+.actions #bscanbtn { background: #1d9e62aa; }
+@media (pointer: coarse) { .actions { display: flex; } }

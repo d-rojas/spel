@@ -29,6 +29,16 @@ export function createAudio() {
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(sfx); o.start(t); o.stop(t + dur);
     },
+    noise(dur, vol = 0.3, cutoff = 1800) { // brus: skott, andetag, blodstänk
+      if (!ac || muted) return;
+      const t = ac.currentTime, n = Math.max(1, Math.floor(ac.sampleRate * dur));
+      const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const src = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = cutoff;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(lp); lp.connect(g); g.connect(sfx); src.start(t);
+    },
     toggleMute() {
       muted = !muted;
       if (ac) { sfx.gain.value = muted ? 0 : 1; musicOut.gain.value = muted ? 0 : 0.55; }
