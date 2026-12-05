@@ -59,12 +59,10 @@ export function mount(root) {
         ${hand('left', 56)}
         ${hand('right', 344)}
       </svg>
-      <div id="tiles" aria-live="polite"></div>
-      <form id="form" autocomplete="off">
-        <input id="answer" type="text" inputmode="text" lang="sv" autocapitalize="characters"
-               autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Skriv färgen" aria-label="Skriv färgen" />
-        <button id="send" type="submit">Svara</button>
-      </form>
+      <div id="answerRow">
+        <div id="tiles" role="group" aria-label="Skriv färgen i rutorna"></div>
+        <button id="send" type="button">Svara</button>
+      </div>
       <p id="msg" aria-live="polite"></p>
       <button id="next" type="button" hidden>Nästa färg ➜</button>
     </section>`;
@@ -72,21 +70,59 @@ export function mount(root) {
   const $ = (s) => root.querySelector(s);
   const scene = $('#scene');
   const tiles = $('#tiles');
-  const form = $('#form');
-  const input = $('#answer');
+  const row = $('#answerRow');
   const msg = $('#msg');
   const next = $('#next');
   let round = newRound();
+  let inputs = [];
 
-  function renderTiles() {
-    tiles.replaceChildren(
-      ...hint(round).map(({ ch, shown }) => {
-        const el = document.createElement('span');
-        el.className = 'tile' + (shown ? ' shown' : '');
-        el.textContent = shown ? ch : '';
-        return el;
-      }),
-    );
+  const editable = (el) => !el.readOnly;
+  const focusFrom = (start, step) => {
+    for (let i = start; i >= 0 && i < inputs.length; i += step) {
+      if (editable(inputs[i])) { inputs[i].focus(); return inputs[i]; }
+    }
+    return null;
+  };
+
+  function createTiles() {
+    const letters = [...round.answer.name];
+    tiles.style.setProperty('--n', letters.length);
+    inputs = letters.map((_, i) => {
+      const el = document.createElement('input');
+      el.type = 'text';
+      el.className = 'tile';
+      el.maxLength = 2; // så att en ny bokstav kan skriva över den gamla
+      el.autocomplete = 'off';
+      el.autocapitalize = 'characters';
+      el.spellcheck = false;
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('aria-label', `Bokstav ${i + 1}`);
+      el.addEventListener('focus', () => el.select());
+      el.addEventListener('input', () => {
+        const ch = [...el.value.toUpperCase()].filter((c) => /\p{L}/u.test(c)).pop() ?? '';
+        el.value = ch;
+        if (ch) focusFrom(i + 1, 1);
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        else if (e.key === 'Backspace' && !el.value) { e.preventDefault(); const prev = focusFrom(i - 1, -1); if (prev) prev.value = ''; }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); focusFrom(i - 1, -1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); focusFrom(i + 1, 1); }
+      });
+      return el;
+    });
+    tiles.replaceChildren(...inputs);
+  }
+
+  // Avslöjade bokstäver skrivs in och låses; övriga rutor behåller det man skrivit.
+  function updateTiles() {
+    hint(round).forEach(({ ch, shown }, i) => {
+      const el = inputs[i];
+      el.readOnly = shown;
+      el.classList.toggle('shown', shown);
+      el.tabIndex = shown ? -1 : 0;
+      if (shown) el.value = ch;
+    });
   }
 
   function render() {
@@ -96,41 +132,48 @@ export function mount(root) {
       g.querySelector('.label').textContent = round[side].name;
     }
     $('#bubbleFill').setAttribute('fill', '#ffffff66');
-    $('#bubbleFill').removeAttribute('stroke-dasharray');
     $('#bubbleFill').setAttribute('stroke-dasharray', '7 6');
     $('#bubbleQ').style.display = '';
     scene.classList.remove('happy');
     scene.dataset.answer = round.answer.name; // för automatiska tester
     msg.textContent = '';
-    form.hidden = false;
+    $('#send').hidden = false;
     next.hidden = true;
-    input.value = '';
-    renderTiles();
+    createTiles();
+    updateTiles();
   }
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const result = check(round, input.value);
+  function submit() {
+    if (round.solved) return;
+    const typed = inputs.filter(editable).map((el) => el.value);
+    if (!typed.some(Boolean)) {
+      msg.textContent = 'Skriv färgen i rutorna!';
+      focusFrom(0, 1);
+      return;
+    }
+    // Tomma rutor blir mellanslag, så ett ofullständigt svar räknas som fel.
+    const result = check(round, inputs.map((el) => el.value || ' ').join(''));
+    updateTiles();
     if (result === 'right') {
       $('#bubbleFill').setAttribute('fill', round.answer.hex);
       $('#bubbleFill').removeAttribute('stroke-dasharray');
       $('#bubbleQ').style.display = 'none';
       scene.classList.add('happy');
       msg.textContent = `Rätt! 🎉 ${round.left.name} + ${round.right.name} = ${round.answer.name}`;
-      form.hidden = true;
+      for (const el of inputs) el.readOnly = true;
+      $('#send').hidden = true;
       next.hidden = false;
-      renderTiles();
-    } else if (result === 'wrong') {
+    } else {
       msg.textContent = 'Nästan! Här kommer en bokstav till.';
-      renderTiles();
-      input.select();
+      focusFrom(0, 1);
     }
-  });
+  }
 
+  $('#send').addEventListener('click', submit);
   next.addEventListener('click', () => {
     round = newRound(Math.random, round);
     render();
-    input.focus();
+    focusFrom(0, 1);
   });
 
   render();

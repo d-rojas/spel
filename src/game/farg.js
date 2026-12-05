@@ -31,6 +31,7 @@ export function newRound(rng = Math.random, previous = null) {
     right: hand(swap ? mix.a : mix.b),
     answer: { name: mix.name, hex: mix.hex },
     wrong: 0,
+    revealed: new Set(), // positioner i svaret som hjälpen har avslöjat
     solved: false,
   };
 }
@@ -39,7 +40,8 @@ export function newRound(rng = Math.random, previous = null) {
 export const normalize = (text) => text.toUpperCase().replace(/\s+/g, '');
 
 // Returnerar 'right', 'wrong' eller null (tomt svar räknas inte).
-export function check(round, text) {
+// Varje fel svar avslöjar en bokstav på en slumpmässig, ännu dold position.
+export function check(round, text, rng = Math.random) {
   const t = normalize(text);
   if (!t) return null;
   if (t === round.answer.name) {
@@ -47,10 +49,12 @@ export function check(round, text) {
     return 'right';
   }
   round.wrong += 1;
+  const hidden = [...round.answer.name].map((_, i) => i).filter((i) => !round.revealed.has(i));
+  if (hidden.length) round.revealed.add(hidden[Math.floor(rng() * hidden.length)]);
   return 'wrong';
 }
 
-// Rutor för svaret: varje fel gissning avslöjar en bokstav till (från början).
+// Rutor för svaret: avslöjade bokstäver (och allt när man löst det) har shown = true.
 export function hint(round) {
-  return [...round.answer.name].map((ch, i) => ({ ch, shown: round.solved || i < round.wrong }));
+  return [...round.answer.name].map((ch, i) => ({ ch, shown: round.solved || round.revealed.has(i) }));
 }

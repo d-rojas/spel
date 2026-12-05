@@ -36,13 +36,17 @@ footer { padding: .25rem 1rem; font-size: .75rem; color: #063; opacity: .7; text
 #scene #bubbleFill { transform-box: fill-box; transform-origin: center; }
 #scene.happy #bubbleFill { animation: pop .5s ease-out; }
 #scene.happy #rabbit #head { animation: hop .5s ease-out 2; }
-#tiles { display: flex; gap: .35rem; min-height: 3rem; }
-.tile { width: 2.4rem; height: 2.8rem; display: grid; place-items: center; border-radius: .5rem; background: #fff8; border-bottom: 4px solid #063; font-size: 1.8rem; font-weight: 800; color: #063; }
-.tile.shown { background: #fff; }
-#form { display: flex; gap: .5rem; }
-#form[hidden], #next[hidden] { display: none; }
-#answer { width: min(60vw, 14rem); font-size: 1.6rem; padding: .4rem .8rem; border: 3px solid #063; border-radius: 1rem; text-transform: uppercase; text-align: center; }
-#send, #next { font-size: 1.4rem; font-weight: 700; padding: .5rem 1.4rem; border: 0; border-radius: 2rem; background: #06b48a; color: #fff; }
+#answerRow { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: .6rem; }
+#answerRow [hidden] { display: none; }
+#tiles { display: flex; gap: .25rem; }
+.tile {
+  width: min(2.6rem, calc((100vw - 9rem - var(--n, 6) * .25rem) / var(--n, 6))); height: 3rem; padding: 0; min-width: 0;
+  text-align: center; font: 800 1.8rem system-ui, sans-serif; color: #063; text-transform: uppercase;
+  background: #fff; border: 0; border-bottom: 4px solid #063; border-radius: .5rem; outline: none;
+}
+.tile:focus { box-shadow: 0 0 0 3px #ffd23f; }
+.tile.shown { background: #fff3b0; } /* bokstav som hjälpen har avslöjat */
+#send, #next { font-size: 1.2rem; font-weight: 700; padding: .5rem 1rem; border: 0; border-radius: 2rem; background: #06b48a; color: #fff; }
 #msg { margin: 0; min-height: 2rem; font-size: 1.3rem; font-weight: 800; color: #063; text-align: center; }
 @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
 @keyframes hop { 50% { transform: translateY(-14px); } }
