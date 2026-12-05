@@ -34,21 +34,43 @@ for (const g of GAMES) {
   btn.addEventListener('click', () => { location.hash = g.id; });
   nav.append(btn);
 }
-// Helskärmsknapp (Fullscreen API finns inte på iPhone – där används "Lägg till på hemskärmen").
+// Helskärm: knappen visas bara om API:t finns, och tas bort om det ändå inte fungerar.
+// Då (eller om API:t saknas, t.ex. iPhone/DuckDuckGo) visas en tips-ruta.
 const root = document.documentElement;
-const canFs = root.requestFullscreen || root.webkitRequestFullscreen;
-if (canFs) {
+const reqFs = root.requestFullscreen || root.webkitRequestFullscreen;
+const isFs = () => document.fullscreenElement || document.webkitFullscreenElement;
+const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+const touch = matchMedia('(pointer: coarse)').matches;
+
+function showHint() {
+  if (standalone || !touch || document.getElementById('fsHint')) return;
+  try { if (localStorage.getItem('fsHintDismissed')) return; } catch { /* ignoreras */ }
+  const hint = document.createElement('div');
+  hint.id = 'fsHint';
+  hint.innerHTML = '<span>För helskärm: öppna i Safari eller Chrome och välj “Lägg till på hemskärmen”.</span><button type="button" aria-label="Stäng">✕</button>';
+  hint.querySelector('button').addEventListener('click', () => {
+    hint.remove();
+    try { localStorage.setItem('fsHintDismissed', '1'); } catch { /* ignoreras */ }
+  });
+  nav.after(hint);
+}
+
+if (standalone) {
+  // redan helskärm/installerad – inget att göra
+} else if (reqFs) {
   const fs = document.createElement('button');
   fs.type = 'button'; fs.id = 'fsBtn'; fs.textContent = '⛶'; fs.title = 'Helskärm'; fs.setAttribute('aria-label', 'Helskärm');
-  fs.addEventListener('click', () => {
-    const on = document.fullscreenElement || document.webkitFullscreenElement;
-    if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else {
-      (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
-      try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch { /* ignoreras */ }
-    }
+  fs.addEventListener('click', async () => {
+    if (isFs()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    try { await reqFs.call(root); } catch { /* kontrolleras nedan */ }
+    setTimeout(() => {
+      if (isFs()) { try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch { /* ignoreras */ } }
+      else { fs.remove(); showHint(); } // webbläsaren släppte inte in oss i helskärm
+    }, 300);
   });
   nav.append(fs);
+} else {
+  showHint();
 }
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 show(location.hash.slice(1));
