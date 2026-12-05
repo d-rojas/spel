@@ -34,6 +34,22 @@ for (const g of GAMES) {
   btn.addEventListener('click', () => { location.hash = g.id; });
   nav.append(btn);
 }
+// Helskärmsknapp (Fullscreen API finns inte på iPhone – där används "Lägg till på hemskärmen").
+const root = document.documentElement;
+const canFs = root.requestFullscreen || root.webkitRequestFullscreen;
+if (canFs) {
+  const fs = document.createElement('button');
+  fs.type = 'button'; fs.id = 'fsBtn'; fs.textContent = '⛶'; fs.title = 'Helskärm'; fs.setAttribute('aria-label', 'Helskärm');
+  fs.addEventListener('click', () => {
+    const on = document.fullscreenElement || document.webkitFullscreenElement;
+    if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+      try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch { /* ignoreras */ }
+    }
+  });
+  nav.append(fs);
+}
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 show(location.hash.slice(1));
 
